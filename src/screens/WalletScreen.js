@@ -1,0 +1,196 @@
+// src/screens/WalletScreen.js
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useApp } from '../context/AppContext';
+import Card from '../components/Card';
+import AppButton from '../components/AppButton';
+import AppInput from '../components/AppInput';
+import { COLORS, RADIUS } from '../theme';
+
+var QUICK_AMOUNTS = [50000, 100000, 200000, 500000];
+var PAYMENT_METHODS = [
+  { id: 'momo', label: 'Vi MoMo', icon: 'wallet-outline' },
+  { id: 'bank', label: 'The ngan hang', icon: 'card-outline' },
+  { id: 'vnpay', label: 'VNPay', icon: 'phone-portrait-outline' },
+];
+
+export default function WalletScreen() {
+  var app = useApp();
+  var user = app.user;
+  var topUp = app.topUp;
+  var history = app.history;
+
+  var amountState = useState('');
+  var amount = amountState[0];
+  var setAmount = amountState[1];
+
+  var methodState = useState('momo');
+  var method = methodState[0];
+  var setMethod = methodState[1];
+
+  var loadingState = useState(false);
+  var loading = loadingState[0];
+  var setLoading = loadingState[1];
+
+  var recentTx = history.slice(0, 3);
+
+  function handleTopUp() {
+    var digitsOnly = amount.replace(/[^0-9]/g, '');
+    var value = parseInt(digitsOnly, 10);
+    if (!value || value < 10000) {
+      Alert.alert('So tien khong hop le', 'Vui long nhap toi thieu 10.000d');
+      return;
+    }
+    setLoading(true);
+    topUp(value).then(function () {
+      setLoading(false);
+      setAmount('');
+      var methodLabel = '';
+      for (var i = 0; i < PAYMENT_METHODS.length; i++) {
+        if (PAYMENT_METHODS[i].id === method) {
+          methodLabel = PAYMENT_METHODS[i].label;
+          break;
+        }
+      }
+      Alert.alert('Thanh cong', 'Da nap ' + value.toLocaleString('vi-VN') + 'd vao vi qua ' + methodLabel);
+    });
+  }
+
+  function selectQuickAmount(amt) {
+    return function () {
+      setAmount(String(amt));
+    };
+  }
+
+  function selectMethod(id) {
+    return function () {
+      setMethod(id);
+    };
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+      <Text style={styles.title}>Vi cua toi</Text>
+
+      <Card style={styles.balanceCard}>
+        <Text style={styles.balanceLabel}>So du hien tai</Text>
+        <Text style={styles.balanceValue}>{((user && user.walletBalance) || 0).toLocaleString('vi-VN')}d</Text>
+      </Card>
+
+      <Text style={styles.sectionTitle}>Nap tien nhanh</Text>
+      <View style={styles.quickRow}>
+        {QUICK_AMOUNTS.map(function (amt) {
+          return (
+            <TouchableOpacity key={amt} style={styles.quickChip} onPress={selectQuickAmount(amt)}>
+              <Text style={styles.quickChipText}>{amt.toLocaleString('vi-VN')}d</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <AppInput
+        label="So tien muon nap"
+        value={amount}
+        onChangeText={setAmount}
+        placeholder="VD: 100000"
+        keyboardType="numeric"
+        icon="cash-outline"
+      />
+
+      <Text style={styles.sectionTitle}>Phuong thuc thanh toan</Text>
+      <View style={styles.methodList}>
+        {PAYMENT_METHODS.map(function (m) {
+          var isActive = method === m.id;
+          var rowStyle = [styles.methodRow];
+          if (isActive) rowStyle.push(styles.methodRowActive);
+          var textStyle = [styles.methodText];
+          if (isActive) textStyle.push(styles.methodTextActive);
+
+          return (
+            <TouchableOpacity key={m.id} style={rowStyle} onPress={selectMethod(m.id)}>
+              <Ionicons name={m.icon} size={20} color={isActive ? COLORS.primary : COLORS.textSecondary} />
+              <Text style={textStyle}>{m.label}</Text>
+              {isActive ? (
+                <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} style={styles.methodCheck} />
+              ) : null}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <AppButton title="Nap tien vao vi" onPress={handleTopUp} loading={loading} />
+
+      <Text style={styles.sectionTitle}>Giao dich gan day</Text>
+      <View style={styles.txList}>
+        {recentTx.map(function (tx) {
+          return (
+            <View key={tx.id} style={styles.txRow}>
+              <View style={styles.txIconWrap}>
+                <Ionicons name="flash-outline" size={16} color={COLORS.primary} />
+              </View>
+              <View style={styles.txInfo}>
+                <Text style={styles.txName} numberOfLines={1}>
+                  {tx.stationName}
+                </Text>
+                <Text style={styles.txDate}>{new Date(tx.date).toLocaleDateString('vi-VN')}</Text>
+              </View>
+              <Text style={styles.txCost}>-{tx.cost.toLocaleString('vi-VN')}d</Text>
+            </View>
+          );
+        })}
+      </View>
+    </ScrollView>
+  );
+}
+
+var styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.background },
+  scrollContent: { padding: 20, paddingTop: 56 },
+  title: { fontSize: 22, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 16 },
+  balanceCard: { backgroundColor: COLORS.primary, alignItems: 'center', paddingVertical: 24 },
+  balanceLabel: { color: '#D8F0E4', fontSize: 13 },
+  balanceValue: { color: '#fff', fontSize: 30, fontWeight: '800', marginTop: 6 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', color: COLORS.textPrimary, marginTop: 20, marginBottom: 10 },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 4 },
+  quickChip: {
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  quickChipText: { fontSize: 12, fontWeight: '600', color: COLORS.textPrimary },
+  methodList: { marginBottom: 20 },
+  methodRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    padding: 14,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 10,
+  },
+  methodRowActive: { borderColor: COLORS.primary, backgroundColor: '#E8F5EE' },
+  methodText: { fontSize: 14, color: COLORS.textPrimary, marginLeft: 10 },
+  methodTextActive: { color: COLORS.primary, fontWeight: '700' },
+  methodCheck: { marginLeft: 'auto' },
+  txList: { marginBottom: 20 },
+  txRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    padding: 12,
+    borderRadius: RADIUS.md,
+    marginBottom: 10,
+  },
+  txIconWrap: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#E8F5EE', alignItems: 'center', justifyContent: 'center' },
+  txInfo: { flex: 1, marginLeft: 10 },
+  txName: { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary },
+  txDate: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
+  txCost: { fontSize: 13, fontWeight: '700', color: COLORS.danger },
+});

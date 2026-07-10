@@ -1,0 +1,146 @@
+// src/screens/StationDetailScreen.js
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useApp } from '../context/AppContext';
+import Card from '../components/Card';
+import AppButton from '../components/AppButton';
+import { COLORS } from '../theme';
+
+var STATUS_LABEL = {
+  active: { text: 'Dang hoat dong', color: COLORS.success },
+  maintenance: { text: 'Dang bao tri', color: COLORS.warning },
+  offline: { text: 'Ngoai tuyen', color: COLORS.danger },
+};
+
+export default function StationDetailScreen(props) {
+  var route = props.route;
+  var navigation = props.navigation;
+  var stationId = route.params.stationId;
+
+  var app = useApp();
+  var stations = app.stations;
+  var chargingSession = app.chargingSession;
+
+  var station = null;
+  for (var i = 0; i < stations.length; i++) {
+    if (stations[i].id === stationId) {
+      station = stations[i];
+      break;
+    }
+  }
+
+  if (!station) {
+    return (
+      <View style={styles.center}>
+        <Text>Khong tim thay tram sac.</Text>
+      </View>
+    );
+  }
+
+  var status = STATUS_LABEL[station.status];
+  var canCharge = station.status === 'active' && station.availableSlots > 0;
+  var alreadyChargingHere =
+    chargingSession && chargingSession.stationId === station.id && chargingSession.status === 'charging';
+
+  function goBack() {
+    navigation.goBack();
+  }
+
+  function goToCharging() {
+    navigation.navigate('Charging');
+  }
+
+  function goToRfid() {
+    navigation.navigate('RFID', { stationId: station.id });
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+      <TouchableOpacity style={styles.backBtn} onPress={goBack}>
+        <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
+      </TouchableOpacity>
+
+      <View style={styles.iconHeader}>
+        <View style={styles.iconCircle}>
+          <Ionicons name="flash" size={32} color="#fff" />
+        </View>
+        <Text style={styles.title}>{station.name}</Text>
+        <Text style={styles.address}>{station.address}</Text>
+      </View>
+
+      <Card style={styles.infoCard}>
+        <View style={styles.row}>
+          <View style={[styles.statusDot, { backgroundColor: status.color }]} />
+          <Text style={[styles.statusText, { color: status.color }]}>{status.text}</Text>
+        </View>
+
+        <View style={styles.divider} />
+
+        <InfoRow icon="speedometer-outline" label="Cong suat toi da" value={station.maxPowerKw + ' kW'} />
+        <InfoRow icon="cash-outline" label="Gia dien" value={station.pricePerKwh.toLocaleString('vi-VN') + 'd / kWh'} />
+        <InfoRow icon="git-branch-outline" label="Loai dau sac" value={station.connectorType} />
+        <InfoRow icon="layers-outline" label="So cho trong" value={station.availableSlots + ' / ' + station.totalSlots} />
+        <InfoRow icon="star-outline" label="Danh gia" value={station.rating + ' / 5'} />
+      </Card>
+
+      <View style={styles.actionWrap}>
+        {alreadyChargingHere ? (
+          <AppButton title="Xem phien sac dang dien ra" onPress={goToCharging} />
+        ) : (
+          <AppButton
+            title={canCharge ? 'Quet the RFID de bat dau sac' : 'Tram hien khong kha dung'}
+            onPress={goToRfid}
+            disabled={!canCharge}
+            icon={<Ionicons name="card-outline" size={18} color="#fff" />}
+          />
+        )}
+      </View>
+
+      <Text style={styles.note}>
+        * Sau khi quet the RFID, he thong tai tram se xac thuc xe va mo ro-le cap dien. Dong sac va dien ap se duoc
+        giam sat lien tuc de tu dong ngat khi qua tai hoac sac day.
+      </Text>
+    </ScrollView>
+  );
+}
+
+function InfoRow(props) {
+  return (
+    <View style={styles.infoRow}>
+      <Ionicons name={props.icon} size={18} color={COLORS.primary} style={styles.infoIcon} />
+      <Text style={styles.infoLabel}>{props.label}</Text>
+      <Text style={styles.infoValue}>{props.value}</Text>
+    </View>
+  );
+}
+
+var styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.background },
+  scrollContent: { padding: 20 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 40, height: 40, marginBottom: 8 },
+  iconHeader: { alignItems: 'center', marginTop: 8 },
+  iconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  title: { fontSize: 18, fontWeight: '800', color: COLORS.textPrimary, textAlign: 'center' },
+  address: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4, textAlign: 'center' },
+  infoCard: { marginTop: 16 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: 8 },
+  statusText: { fontWeight: '700', fontSize: 14 },
+  divider: { height: 1, backgroundColor: COLORS.border, marginVertical: 12 },
+  infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
+  infoIcon: { width: 26 },
+  infoLabel: { flex: 1, fontSize: 13, color: COLORS.textSecondary },
+  infoValue: { fontSize: 13, fontWeight: '700', color: COLORS.textPrimary },
+  actionWrap: { marginTop: 24 },
+  note: { fontSize: 12, color: COLORS.textSecondary, marginTop: 16, lineHeight: 18 },
+});

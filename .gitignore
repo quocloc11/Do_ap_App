@@ -1,0 +1,12 @@
+# Các thư mục chứa thư viện nặng
+node_modules/
+dist/
+build/
+
+# Các tệp cấu hình môi trường hoặc bộ nhớ đệm
+.env
+.DS_Store
+.expo/
+.gradle/
+.idea/
+*.log

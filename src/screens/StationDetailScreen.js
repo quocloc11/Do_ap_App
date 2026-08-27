@@ -9,7 +9,9 @@ import { COLORS } from '../theme';
 
 var STATUS_LABEL = {
   active: { text: 'Dang hoat dong', color: COLORS.success },
+  Active: { text: 'Dang hoat dong', color: COLORS.success }, // Thêm dòng này để nhận diện chữ hoa từ Firestore
   maintenance: { text: 'Dang bao tri', color: COLORS.warning },
+  Maintenance: { text: 'Dang bao tri', color: COLORS.warning },
   offline: { text: 'Ngoai tuyen', color: COLORS.danger },
 };
 
@@ -38,8 +40,26 @@ export default function StationDetailScreen(props) {
     );
   }
 
-  var status = STATUS_LABEL[station.status];
-  var canCharge = station.status === 'active' && station.availableSlots > 0;
+  // Thêm giá trị mặc định (fallback) phòng hờ status không khớp
+  var status = STATUS_LABEL[station.status] || {
+    text: station.status || 'Khong ro',
+    color: COLORS.textSecondary
+  };
+  // Kiểm tra xem trạm có thực sự rỗi và khỏe mạnh không
+  // Cho phép cả 'active' hoặc 'Active' đều được tính là trạm khỏe mạnh
+  var isHealthy = station.status === 'active' || station.status === 'Active';
+  var hasSlots = station.availableSlots > 0;
+  var canCharge = isHealthy && hasSlots;
+
+  // Xác định câu thông báo chi tiết khi trạm có vấn đề
+  var disableReasonMessage = 'Tram hien khong kha dung';
+  if (station.status === 'maintenance') {
+    disableReasonMessage = 'Tram dang trong che do bao tri';
+  } else if (station.status === 'Damaged') {
+    disableReasonMessage = 'Tram dang bi loi phan cung (Damaged)';
+  } else if (station.status === 'Overloaded' || station.availableSlots === 0) {
+    disableReasonMessage = 'Tram dang bi qua tai / het cho';
+  }
   var alreadyChargingHere =
     chargingSession && chargingSession.stationId === station.id && chargingSession.status === 'charging';
 
@@ -89,7 +109,7 @@ export default function StationDetailScreen(props) {
           <AppButton title="Xem phien sac dang dien ra" onPress={goToCharging} />
         ) : (
           <AppButton
-            title={canCharge ? 'Quet the RFID de bat dau sac' : 'Tram hien khong kha dung'}
+            title={canCharge ? 'Quét thẻ RFID để bắt đầu sạc' : disableReasonMessage}
             onPress={goToRfid}
             disabled={!canCharge}
             icon={<Ionicons name="card-outline" size={18} color="#fff" />}

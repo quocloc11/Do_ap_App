@@ -64,7 +64,18 @@ export default function ChargingScreen(props) {
   var percent = Math.min(100, (chargingSession.energyKwh / TARGET_KWH) * 100);
   var minutes = Math.floor(chargingSession.elapsedSec / 60);
   var seconds = chargingSession.elapsedSec % 60;
-  var estimatedCost = Math.round(chargingSession.energyKwh * chargingSession.pricePerKwh);
+  // var estimatedCost = Math.round(chargingSession.energyKwh * chargingSession.pricePerKwh);
+
+  // Kiểm tra giờ hiện tại có nằm trong khung giờ cao điểm hay không (Ví dụ: 09:30 - 11:30)
+  var now = new Date();
+  var currentHourMins = now.getHours() * 60 + now.getMinutes();
+
+  // Giả sử giờ cao điểm cấu hình từ 09:30 (570 phút) đến 11:30 (690 phút)
+  var isPeakTime = currentHourMins >= 570 && currentHourMins <= 690;
+
+  // Áp dụng giá cao điểm (ví dụ nhân hệ số hoặc lấy giá cao điểm từ cấu hình trạm)
+  var effectivePricePerKwh = isPeakTime ? (chargingSession.pricePerKwh * 1.3) : chargingSession.pricePerKwh;
+  var estimatedCost = Math.round(chargingSession.energyKwh * effectivePricePerKwh);
 
   function handleStop() {
     Alert.alert('Dung sac', 'Ban co chac muon dung phien sac va thanh toan?', [

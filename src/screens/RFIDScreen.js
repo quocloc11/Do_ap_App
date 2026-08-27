@@ -84,16 +84,18 @@ export default function RFIDScreen(props) {
   });
 
   var defaultCard = null;
-  if (user && user.rfidCards && user.rfidCards.length > 0) {
-    for (var j = 0; j < user.rfidCards.length; j++) {
-      if (user.rfidCards[j].isDefault) {
-        defaultCard = user.rfidCards[j];
+  // Sửa rfidCards thành rfid_cards cho khớp với Firestore
+  const userCards = user ? (user.rfid_cards || user.rfidCards || []) : [];
+
+  if (userCards.length > 0) {
+    for (var j = 0; j < userCards.length; j++) {
+      if (userCards[j].isDefault) {
+        defaultCard = userCards[j];
         break;
       }
     }
-    if (!defaultCard) defaultCard = user.rfidCards[0];
+    if (!defaultCard) defaultCard = userCards[0];
   }
-
   function handleScan() {
     setScanning(true);
     setScanResult(null);
@@ -140,10 +142,10 @@ export default function RFIDScreen(props) {
   var scanHintText = scanning
     ? 'Dang doc the RFID...'
     : scanResult === 'success'
-    ? 'Xac thuc thanh cong! Dang mo khoa sac...'
-    : scanResult === 'fail'
-    ? 'Xac thuc that bai'
-    : 'Dua the RFID gan dau doc tai tram sac';
+      ? 'Xac thuc thanh cong! Dang mo khoa sac...'
+      : scanResult === 'fail'
+        ? 'Xac thuc that bai'
+        : 'Dua the RFID gan dau doc tai tram sac';
 
   var outerCircleStyle = [styles.scanCircleOuter, animatedCircleStyle];
   if (scanResult === 'success') outerCircleStyle.push({ borderColor: COLORS.success });

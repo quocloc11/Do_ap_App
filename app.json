@@ -8,7 +8,9 @@
     "splash": {
       "backgroundColor": "#0B1F3A"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.evcharge.app",
@@ -18,6 +20,7 @@
     },
     "android": {
       "package": "com.evcharge.app",
+      "useCleartextTraffic": true,
       "config": {
         "googleMaps": {
           "apiKey": "YOUR_GOOGLE_MAPS_API_KEY"

@@ -2,54 +2,68 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useApp } from '../context/AppContext';
+import Toast from 'react-native-toast-message';
+import { useDispatch, useSelector } from 'react-redux';
+import { registerUser } from '../redux/slices/authSlice';
 import AppInput from '../components/AppInput';
 import AppButton from '../components/AppButton';
 import { COLORS } from '../theme';
 
 export default function RegisterScreen(props) {
   var navigation = props.navigation;
-  var app = useApp();
+  var dispatch = useDispatch();
 
-  var fullNameState = useState('');
-  var fullName = fullNameState[0];
-  var setFullName = fullNameState[1];
+  // Lấy trạng thái loading từ Redux Store
+  var { loading } = useSelector((state) => state.auth);
 
-  var emailState = useState('');
-  var email = emailState[0];
-  var setEmail = emailState[1];
-
-  var phoneState = useState('');
-  var phone = phoneState[0];
-  var setPhone = phoneState[1];
-
-  var passwordState = useState('');
-  var password = passwordState[0];
-  var setPassword = passwordState[1];
-
-  var errorState = useState('');
-  var error = errorState[0];
-  var setError = errorState[1];
-
-  var loadingState = useState(false);
-  var loading = loadingState[0];
-  var setLoading = loadingState[1];
+  var [fullName, setFullName] = useState('');
+  var [email, setEmail] = useState('');
+  var [phone, setPhone] = useState('');
+  var [password, setPassword] = useState('');
+  var [error, setError] = useState('');
 
   function handleRegister() {
     setError('');
-    setLoading(true);
-    app
-      .register(fullName, email, phone, password)
-      .catch(function (e) {
-        setError(e.message);
+
+    if (!fullName || !email || !password) {
+      setError('Vui lòng điền đầy đủ thông tin bắt buộc!');
+      return;
+    }
+
+    // Gọi Redux Thunk đăng ký tài khoản qua Backend Node.js
+    dispatch(registerUser({ fullName, email, phone, password }))
+      .unwrap()
+      .then(() => {
+        Toast.show({
+          type: 'success',
+          text1: 'Đăng ký thành công! 🎉',
+          text2: 'Vui lòng đăng nhập lại bằng tài khoản mới.',
+          position: 'top',
+          visibilityTime: 2500,
+        });
+
+        // Đăng ký xong chờ 1.5 giây rồi điều hướng dứt điểm về trang Login
+        setTimeout(() => {
+          navigation.navigate('Login');
+        }, 1500);
       })
-      .finally(function () {
-        setLoading(false);
+      .catch((err) => {
+        setError(err);
+        Toast.show({
+          type: 'error',
+          text1: 'Đăng ký thất bại ❌',
+          text2: err || 'Có lỗi xảy ra',
+          position: 'top',
+        });
       });
   }
 
   function goBack() {
-    navigation.goBack();
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Login');
+    }
   }
 
   return (
@@ -59,17 +73,18 @@ export default function RegisterScreen(props) {
           <Ionicons name="arrow-back" size={24} color={COLORS.textPrimary} />
         </TouchableOpacity>
 
-        <Text style={styles.title}>Tao tai khoan moi</Text>
-        <Text style={styles.subtitle}>Dang ky de bat dau su dung tram sac thong minh</Text>
+        <Text style={styles.title}>Tạo tài khoản mới</Text>
+        <Text style={styles.subtitle}>Đăng ký để bắt đầu sử dụng trạm sạc thông minh</Text>
 
         <View style={styles.form}>
-          <AppInput label="Ho va ten" value={fullName} onChangeText={setFullName} placeholder="Nguyen Van A" icon="person-outline" />
+          <AppInput label="Họ và tên" value={fullName} onChangeText={setFullName} placeholder="Nguyen Van A" icon="person-outline" />
           <AppInput label="Email" value={email} onChangeText={setEmail} placeholder="email@example.com" keyboardType="email-address" icon="mail-outline" />
-          <AppInput label="So dien thoai" value={phone} onChangeText={setPhone} placeholder="09xxxxxxxx" keyboardType="phone-pad" icon="call-outline" />
-          <AppInput label="Mat khau" value={password} onChangeText={setPassword} placeholder="********" secureTextEntry icon="lock-closed-outline" />
+          <AppInput label="Số điện thoại" value={phone} onChangeText={setPhone} placeholder="09xxxxxxxx" keyboardType="phone-pad" icon="call-outline" />
+          <AppInput label="Mật khẩu" value={password} onChangeText={setPassword} placeholder="********" secureTextEntry icon="lock-closed-outline" />
+
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
-          <AppButton title="Dang ky" onPress={handleRegister} loading={loading} style={styles.registerBtn} />
+          <AppButton title="Đăng ký" onPress={handleRegister} loading={loading} style={styles.registerBtn} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

@@ -1,7 +1,7 @@
 // src/navigation/RootNavigator.js
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useApp } from '../context/AppContext';
+import { useSelector } from 'react-redux'; // 1. Import useSelector từ react-redux
 
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
@@ -13,8 +13,8 @@ import ChargingScreen from '../screens/ChargingScreen';
 var Stack = createNativeStackNavigator();
 
 export default function RootNavigator() {
-  var app = useApp();
-  var isLoggedIn = app.isLoggedIn;
+  // 2. Lấy trạng thái isLoggedIn từ Redux Store (thay vì dùng useApp)
+  var { isLoggedIn } = useSelector((state) => state.auth);
 
   if (!isLoggedIn) {
     return (

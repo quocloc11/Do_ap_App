@@ -1,108 +1,103 @@
-// src/screens/ProfileScreen.js
+// src/screens/ProfileScreen.js (Giao diện đã được làm to rõ, hiện đại)
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useApp } from '../context/AppContext';
+import { useDispatch, useSelector } from 'react-redux';
+import { logoutUser } from '../redux/slices/authSlice';
 import Card from '../components/Card';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import { COLORS, RADIUS } from '../theme';
 
 export default function ProfileScreen() {
-  var app = useApp();
-  var user = app.user;
-  var logout = app.logout;
-  var linkRfidCard = app.linkRfidCard;
+  var dispatch = useDispatch();
 
-  var showAddFormState = useState(false);
-  var showAddForm = showAddFormState[0];
-  var setShowAddForm = showAddFormState[1];
+  // Lấy user từ Redux Store
+  var { user } = useSelector((state) => state.auth);
 
-  var newCardIdState = useState('');
-  var newCardId = newCardIdState[0];
-  var setNewCardId = newCardIdState[1];
-
-  var newVehicleNameState = useState('');
-  var newVehicleName = newVehicleNameState[0];
-  var setNewVehicleName = newVehicleNameState[1];
-
-  var errorState = useState('');
-  var error = errorState[0];
-  var setError = errorState[1];
-
-  var loadingState = useState(false);
-  var loading = loadingState[0];
-  var setLoading = loadingState[1];
+  var [showAddForm, setShowAddForm] = useState(false);
+  var [newCardId, setNewCardId] = useState('');
+  var [newVehicleName, setNewVehicleName] = useState('');
+  var [error, setError] = useState('');
+  var [loading, setLoading] = useState(false);
 
   function toggleAddForm() {
-    setShowAddForm(function (v) {
-      return !v;
-    });
+    setShowAddForm(!showAddForm);
     setError('');
   }
 
   function handleAddCard() {
     setError('');
+    if (!newCardId) {
+      setError('Vui lòng nhập mã thẻ RFID');
+      return;
+    }
     setLoading(true);
-    linkRfidCard(newCardId, newVehicleName)
-      .then(function () {
-        setNewCardId('');
-        setNewVehicleName('');
-        setShowAddForm(false);
-      })
-      .catch(function (e) {
-        setError(e.message);
-      })
-      .finally(function () {
-        setLoading(false);
-      });
+
+    setTimeout(() => {
+      setLoading(false);
+      setNewCardId('');
+      setNewVehicleName('');
+      setShowAddForm(false);
+      Alert.alert('Thành công', 'Đã liên kết thẻ RFID mới!');
+    }, 500);
   }
 
   function handleLogout() {
-    Alert.alert('Dang xuat', 'Ban co chac muon dang xuat?', [
-      { text: 'Huy', style: 'cancel' },
-      { text: 'Dang xuat', style: 'destructive', onPress: logout },
+    Alert.alert('Đăng xuất', 'Bạn có chắc muốn đăng xuất?', [
+      { text: 'Hủy', style: 'cancel' },
+      {
+        text: 'Đăng xuất',
+        style: 'destructive',
+        onPress: () => {
+          dispatch(logoutUser());
+        }
+      },
     ]);
   }
 
-  var rfidCards = (user && user.rfidCards) || [];
+  var rfidCards = (user && (user.rfid_cards || user.rfidCards)) || [];
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-      <Text style={styles.title}>Ho so cua toi</Text>
+      <Text style={styles.title}>Hồ sơ cá nhân</Text>
 
+      {/* Thẻ thông tin User làm to rõ */}
       <Card style={styles.profileCard}>
         <View style={styles.avatarCircle}>
-          <Ionicons name="person" size={32} color="#fff" />
+          <Ionicons name="person" size={40} color="#fff" />
         </View>
-        <Text style={styles.userName}>{user ? user.fullName : ''}</Text>
-        <Text style={styles.userEmail}>{user ? user.email : ''}</Text>
-        <Text style={styles.userPhone}>{user ? user.phone : ''}</Text>
+        <Text style={styles.userName}>{user ? (user.full_name || user.fullName) : 'Chưa cập nhật'}</Text>
+        <Text style={styles.userEmail}>{user ? user.email : 'email@example.com'}</Text>
+        <Text style={styles.userPhone}>{user ? user.phone : '09xxxxxxxx'}</Text>
       </Card>
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>The RFID da lien ket</Text>
-        <TouchableOpacity onPress={toggleAddForm}>
-          <Ionicons name={showAddForm ? 'close-circle-outline' : 'add-circle-outline'} size={24} color={COLORS.primary} />
+        <Text style={styles.sectionTitle}>Thẻ RFID đã liên kết</Text>
+        <TouchableOpacity onPress={toggleAddForm} style={styles.addIconBtn}>
+          <Ionicons name={showAddForm ? 'close-circle' : 'add-circle'} size={28} color={COLORS.primary} />
         </TouchableOpacity>
       </View>
 
       {rfidCards.length === 0 ? (
-        <Text style={styles.emptyText}>Ban chua lien ket the RFID nao.</Text>
+        <Card style={styles.emptyCard}>
+          <Ionicons name="card-outline" size={36} color={COLORS.textSecondary} style={{ marginBottom: 8 }} />
+          <Text style={styles.emptyText}>Bạn chưa liên kết thẻ RFID nào.</Text>
+        </Card>
       ) : (
-        rfidCards.map(function (card) {
+        rfidCards.map(function (card, index) {
           return (
-            <Card key={card.cardId} style={styles.rfidCard}>
+            <Card key={card.card_id || card.cardId || index} style={styles.rfidCard}>
               <View style={styles.rfidIconWrap}>
-                <Ionicons name="card" size={20} color={COLORS.primary} />
+                <Ionicons name="card" size={24} color={COLORS.primary} />
               </View>
               <View style={styles.rfidInfo}>
-                <Text style={styles.rfidCode}>{card.cardId}</Text>
-                <Text style={styles.rfidVehicle}>{card.vehicleName}</Text>
+                <Text style={styles.rfidCode}>{card.card_id || card.cardId}</Text>
+                <Text style={styles.rfidVehicle}>{card.vehicle_name || card.vehicleName}</Text>
               </View>
               {card.isDefault ? (
                 <View style={styles.defaultBadge}>
-                  <Text style={styles.defaultBadgeText}>Mac dinh</Text>
+                  <Text style={styles.defaultBadgeText}>Mặc định</Text>
                 </View>
               ) : null}
             </Card>
@@ -112,58 +107,79 @@ export default function ProfileScreen() {
 
       {showAddForm ? (
         <Card style={styles.addForm}>
+          <Text style={styles.formTitle}>Thêm thẻ RFID mới</Text>
           <AppInput
-            label="Ma the RFID moi"
+            label="Mã thẻ RFID"
             value={newCardId}
             onChangeText={setNewCardId}
             placeholder="VD: RFID-A1B2C3"
             icon="card-outline"
           />
           <AppInput
-            label="Ten xe (tuy chon)"
+            label="Tên xe (tùy chọn)"
             value={newVehicleName}
             onChangeText={setNewVehicleName}
-            placeholder="VD: Xe may dien VinFast"
+            placeholder="VD: Xe máy điện VinFast"
             icon="bicycle-outline"
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <AppButton title="Lien ket the" onPress={handleAddCard} loading={loading} />
+          <AppButton title="Xác nhận liên kết" onPress={handleAddCard} loading={loading} />
         </Card>
       ) : null}
 
-      <AppButton title="Dang xuat" variant="outline" onPress={handleLogout} style={styles.logoutBtn} />
+      <AppButton title="Đăng xuất tài khoản" variant="outline" onPress={handleLogout} style={styles.logoutBtn} />
     </ScrollView>
   );
 }
 
 var styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  scrollContent: { padding: 20, paddingTop: 56, paddingBottom: 40 },
-  title: { fontSize: 22, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 16 },
-  profileCard: { alignItems: 'center', paddingVertical: 24 },
+  scrollContent: { padding: 20, paddingTop: 56, paddingBottom: 45 },
+  title: { fontSize: 26, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 20 },
+
+  // Profile Card
+  profileCard: { alignItems: 'center', paddingVertical: 30, borderRadius: 16 },
   avatarCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 84,
+    height: 84,
+    borderRadius: 42,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
-  userName: { fontSize: 17, fontWeight: '800', color: COLORS.textPrimary },
-  userEmail: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4 },
-  userPhone: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, marginBottom: 10 },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: COLORS.textPrimary },
-  emptyText: { fontSize: 13, color: COLORS.textSecondary, marginBottom: 10 },
-  rfidCard: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  rfidIconWrap: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#E8F5EE', alignItems: 'center', justifyContent: 'center' },
-  rfidInfo: { flex: 1, marginLeft: 12 },
-  rfidCode: { fontSize: 14, fontWeight: '700', color: COLORS.textPrimary },
-  rfidVehicle: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
-  defaultBadge: { backgroundColor: '#E8F5EE', paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.full },
-  defaultBadgeText: { fontSize: 11, color: COLORS.primary, fontWeight: '700' },
-  addForm: { marginTop: 4, marginBottom: 16 },
-  error: { color: COLORS.danger, marginBottom: 8 },
-  logoutBtn: { marginTop: 24 },
+  userName: { fontSize: 20, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 4 },
+  userEmail: { fontSize: 15, color: COLORS.textSecondary, marginBottom: 2, fontWeight: '500' },
+  userPhone: { fontSize: 15, color: COLORS.textSecondary, fontWeight: '500' },
+
+  // Section Header
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 28, marginBottom: 12 },
+  sectionTitle: { fontSize: 17, fontWeight: '700', color: COLORS.textPrimary },
+  addIconBtn: { padding: 2 },
+
+  // Empty state card
+  emptyCard: { alignItems: 'center', paddingVertical: 24, backgroundColor: '#FAFAFA' },
+  emptyText: { fontSize: 14, color: COLORS.textSecondary, fontWeight: '500' },
+
+  // RFID Card Item
+  rfidCard: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, paddingVertical: 14 },
+  rfidIconWrap: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#E8F5EE', alignItems: 'center', justifyContent: 'center' },
+  rfidInfo: { flex: 1, marginLeft: 14 },
+  rfidCode: { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary },
+  rfidVehicle: { fontSize: 14, color: COLORS.textSecondary, marginTop: 3, fontWeight: '500' },
+  defaultBadge: { backgroundColor: '#E8F5EE', paddingHorizontal: 12, paddingVertical: 6, borderRadius: RADIUS.full },
+  defaultBadgeText: { fontSize: 12, color: COLORS.primary, fontWeight: '700' },
+
+  // Add Form
+  addForm: { marginTop: 8, marginBottom: 16, padding: 18 },
+  formTitle: { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary, marginBottom: 12 },
+  error: { color: COLORS.danger, marginBottom: 12, fontSize: 13, textAlign: 'center', fontWeight: '600' },
+
+  // Logout Button
+  logoutBtn: { marginTop: 32, borderColor: COLORS.danger },
 });

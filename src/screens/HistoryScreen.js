@@ -61,6 +61,7 @@ export default function HistoryScreen() {
       <Text style={styles.title}>Lich su sac</Text>
 
       <FlatList
+        ListHeaderComponent={app.historyError ? <Text accessibilityRole="alert">{app.historyError}</Text> : null}
         data={history}
         keyExtractor={keyExtractor}
         renderItem={renderItem}

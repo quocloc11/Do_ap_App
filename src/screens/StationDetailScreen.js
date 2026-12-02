@@ -2,6 +2,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
+import { describeUpdate, useApiData } from '../services/useApiData';
 import { useApp } from '../context/AppContext';
 import Card from '../components/Card';
 import AppButton from '../components/AppButton';
@@ -21,6 +23,12 @@ export default function StationDetailScreen(props) {
   var stationId = route.params.stationId;
 
   var app = useApp();
+  const focused = useIsFocused();
+  const query = `?stationId=${encodeURIComponent(stationId)}`;
+  const chargers = useApiData(focused ? '/chargers' + query : null);
+  const sessions = useApiData(
+    focused && app.token ? '/me/sessions' + query : null, app.token, 0, app.onUnauthorized
+  );
   var stations = app.stations;
   var chargingSession = app.chargingSession;
 
@@ -35,7 +43,7 @@ export default function StationDetailScreen(props) {
   if (!station) {
     return (
       <View style={styles.center}>
-        <Text>Khong tim thay tram sac.</Text>
+        <Text>{app.stationsError || 'Không tìm thấy trạm sạc.'}</Text>
       </View>
     );
   }
@@ -55,9 +63,9 @@ export default function StationDetailScreen(props) {
   var disableReasonMessage = 'Tram hien khong kha dung';
   if (station.status === 'maintenance') {
     disableReasonMessage = 'Tram dang trong che do bao tri';
-  } else if (station.status === 'Damaged') {
+  } else if (station.status === 'damaged') {
     disableReasonMessage = 'Tram dang bi loi phan cung (Damaged)';
-  } else if (station.status === 'Overloaded' || station.availableSlots === 0) {
+  } else if (station.status === 'overloaded' || station.availableSlots === 0) {
     disableReasonMessage = 'Tram dang bi qua tai / het cho';
   }
   var alreadyChargingHere =
@@ -97,11 +105,44 @@ export default function StationDetailScreen(props) {
 
         <View style={styles.divider} />
 
-        <InfoRow icon="speedometer-outline" label="Cong suat toi da" value={station.maxPowerKw + ' kW'} />
+        <InfoRow icon="speedometer-outline" label="Cong suat toi da" value={station.maxPowerKw == null ? '—' : station.maxPowerKw + ' kW'} />
         <InfoRow icon="cash-outline" label="Gia dien" value={station.pricePerKwh.toLocaleString('vi-VN') + 'd / kWh'} />
-        <InfoRow icon="git-branch-outline" label="Loai dau sac" value={station.connectorType} />
+        <InfoRow icon="git-branch-outline" label="Loai dau sac" value={station.connectorType || '—'} />
         <InfoRow icon="layers-outline" label="So cho trong" value={station.availableSlots + ' / ' + station.totalSlots} />
-        <InfoRow icon="star-outline" label="Danh gia" value={station.rating + ' / 5'} />
+        <InfoRow icon="star-outline" label="Danh gia" value={station.rating == null ? '—' : station.rating + ' / 5'} />
+      </Card>
+
+      <Card style={styles.infoCard}>
+        <Text style={styles.statusText}>Trụ sạc {chargers.data ? `(${chargers.data.length})` : ''}</Text>
+        <Text>{describeUpdate(station.updatedAt)}</Text>
+        {app.stationsError ? <Text accessibilityRole="alert">{app.stationsError}</Text> : null}
+        {chargers.error ? <Text accessibilityRole="alert">{chargers.error}</Text> : null}
+        {!chargers.data && !chargers.error ? <Text>Đang tải trụ sạc…</Text> : null}
+        {chargers.data?.length === 0 ? <Text>Chưa có trụ đăng ký.</Text> : null}
+        {chargers.data?.map(charger => (
+          <View key={charger.id} style={{ marginTop: 10 }}>
+            <Text>Trụ {charger.code || charger.id} · {charger.status}</Text>
+            <Text>{describeUpdate(charger.updatedAt)}</Text>
+          </View>
+        ))}
+      </Card>
+
+      <Card style={styles.infoCard}>
+        <Text style={styles.statusText}>Phiên sạc của tôi</Text>
+        {sessions.error ? <Text accessibilityRole="alert">{sessions.error}</Text> : null}
+        {!sessions.data && !sessions.error ? <Text>Đang tải phiên sạc…</Text> : null}
+        {sessions.data?.length === 0 ? <Text>Chưa có phiên sạc tại trạm.</Text> : null}
+        {sessions.data?.map(session => (
+          <TouchableOpacity
+            key={session.id}
+            accessibilityRole="button"
+            style={{ paddingVertical: 8 }}
+            onPress={() => navigation.navigate('SessionMonitor', { sessionId: session.id })}
+          >
+            <Text>Trụ {session.chargerId} · {session.status} · Xem phiên</Text>
+            <Text>{describeUpdate(session.updatedAt)}</Text>
+          </TouchableOpacity>
+        ))}
       </Card>
 
       <View style={styles.actionWrap}>

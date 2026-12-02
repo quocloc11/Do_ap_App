@@ -9,10 +9,9 @@ export const checkAuthStatus = createAsyncThunk(
   async (_, thunkAPI) => {
     try {
       const token = await AsyncStorage.getItem('user_token');
-      const userStr = await AsyncStorage.getItem('user_data');
-
-      if (token && userStr) {
-        return { token, user: JSON.parse(userStr) };
+      if (token) {
+        const { data: { data: user } } = await api.get('/me');
+        return { token, user };
       }
       return thunkAPI.rejectWithValue('Chưa đăng nhập');
     } catch (error) {
@@ -36,7 +35,7 @@ export const loginUser = createAsyncThunk(
 
       // Lưu trữ an toàn xuống bộ nhớ thiết bị
       await AsyncStorage.setItem('user_token', token);
-      await AsyncStorage.setItem('user_data', JSON.stringify(user));
+      await AsyncStorage.removeItem('user_data');
 
       return { token, user };
     } catch (error) {
@@ -109,6 +108,8 @@ const authSlice = createSlice({
       .addCase(checkAuthStatus.rejected, (state) => {
         state.isLoading = false;
         state.isLoggedIn = false;
+        state.user = null;
+        state.token = null;
       })
 
       // Login

@@ -2,7 +2,8 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
+import { useApp } from '../context/AppContext';
 import { logoutUser } from '../redux/slices/authSlice';
 import Card from '../components/Card';
 import AppButton from '../components/AppButton';
@@ -12,8 +13,7 @@ import { COLORS, RADIUS } from '../theme';
 export default function ProfileScreen() {
   var dispatch = useDispatch();
 
-  // Lấy user từ Redux Store
-  var { user } = useSelector((state) => state.auth);
+  const { user, linkRfidCard } = useApp();
 
   var [showAddForm, setShowAddForm] = useState(false);
   var [newCardId, setNewCardId] = useState('');
@@ -34,13 +34,15 @@ export default function ProfileScreen() {
     }
     setLoading(true);
 
-    setTimeout(() => {
-      setLoading(false);
-      setNewCardId('');
-      setNewVehicleName('');
-      setShowAddForm(false);
-      Alert.alert('Thành công', 'Đã liên kết thẻ RFID mới!');
-    }, 500);
+    linkRfidCard(newCardId, newVehicleName)
+      .then(() => {
+        setNewCardId('');
+        setNewVehicleName('');
+        setShowAddForm(false);
+        Alert.alert('Thành công', 'Đã liên kết thẻ RFID mới!');
+      })
+      .catch(error => setError(error.response?.data?.message || 'Không thể liên kết thẻ.'))
+      .finally(() => setLoading(false));
   }
 
   function handleLogout() {

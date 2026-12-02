@@ -9,6 +9,7 @@ import MainTabNavigator from './MainTabNavigator';
 import StationDetailScreen from '../screens/StationDetailScreen';
 import RFIDScreen from '../screens/RFIDScreen';
 import ChargingScreen from '../screens/ChargingScreen';
+import SessionMonitorScreen from '../screens/SessionMonitorScreen';
 
 var Stack = createNativeStackNavigator();
 
@@ -31,6 +32,7 @@ export default function RootNavigator() {
       <Stack.Screen name="StationDetail" component={StationDetailScreen} />
       <Stack.Screen name="RFID" component={RFIDScreen} />
       <Stack.Screen name="Charging" component={ChargingScreen} />
+      <Stack.Screen name="SessionMonitor" component={SessionMonitorScreen} />
     </Stack.Navigator>
   );
 }

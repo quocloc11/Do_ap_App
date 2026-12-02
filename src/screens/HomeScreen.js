@@ -3,7 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput } from 'react-native';
 import MapView, { Marker, Callout } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
-import { useSelector } from 'react-redux';
+import { useApp } from '../context/AppContext';
 import { COLORS, RADIUS, SHADOW } from '../theme';
 
 var STATUS_CONFIG = {
@@ -45,8 +45,7 @@ function getMarkerStyling(station) {
 export default function HomeScreen(props) {
   var navigation = props.navigation;
 
-  var { user } = useSelector((state) => state.auth);
-  var { stations } = useSelector((state) => state.station);
+  const { user, stations, stationsError } = useApp();
 
   var [search, setSearch] = useState('');
   var [viewMode, setViewMode] = useState('map'); // 'map' | 'list'
@@ -96,6 +95,7 @@ export default function HomeScreen(props) {
   return (
     <View style={styles.container}>
       {/* Header Dashboard Cao Cấp */}
+      {stationsError ? <Text accessibilityRole="alert">{stationsError}</Text> : null}
       <View style={styles.header}>
         <View style={styles.userInfo}>
           <Text style={styles.greeting}>Xin chào, 👋</Text>
@@ -157,7 +157,7 @@ export default function HomeScreen(props) {
           showsUserLocation={true}
           showsMyLocationButton={true}
         >
-          {filteredStations.map(function (station) {
+          {filteredStations.filter(station => Number.isFinite(station.latitude) && Number.isFinite(station.longitude)).map(function (station) {
             var markerInfo = getMarkerStyling(station);
 
             function handleMarkerPress() {

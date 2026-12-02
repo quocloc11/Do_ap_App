@@ -1,6 +1,6 @@
 // src/screens/WalletScreen.js
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import Card from '../components/Card';
@@ -12,7 +12,6 @@ var QUICK_AMOUNTS = [50000, 100000, 200000, 500000];
 var PAYMENT_METHODS = [
   { id: 'momo', label: 'Vi MoMo', icon: 'wallet-outline' },
   { id: 'bank', label: 'The ngan hang', icon: 'card-outline' },
-  { id: 'vnpay', label: 'VNPay', icon: 'phone-portrait-outline' },
 ];
 
 export default function WalletScreen() {
@@ -33,6 +32,7 @@ export default function WalletScreen() {
   var loading = loadingState[0];
   var setLoading = loadingState[1];
 
+  const [topUpRequest, setTopUpRequest] = useState(null);
   var recentTx = history.slice(0, 3);
 
   function handleTopUp() {
@@ -43,18 +43,16 @@ export default function WalletScreen() {
       return;
     }
     setLoading(true);
-    topUp(value).then(function () {
-      setLoading(false);
-      setAmount('');
-      var methodLabel = '';
-      for (var i = 0; i < PAYMENT_METHODS.length; i++) {
-        if (PAYMENT_METHODS[i].id === method) {
-          methodLabel = PAYMENT_METHODS[i].label;
-          break;
-        }
-      }
-      Alert.alert('Thanh cong', 'Da nap ' + value.toLocaleString('vi-VN') + 'd vao vi qua ' + methodLabel);
-    });
+    setTopUpRequest(null);
+    topUp(value, method === 'momo' ? 'momo' : 'bank_qr')
+      .then(request => {
+        setTopUpRequest(request);
+        setAmount('');
+      })
+      .catch(error => {
+        Alert.alert('Không thể tạo yêu cầu nạp', error.response?.data?.message || 'Vui lòng thử lại.');
+      })
+      .finally(() => setLoading(false));
   }
 
   function selectQuickAmount(amt) {
@@ -75,7 +73,7 @@ export default function WalletScreen() {
 
       <Card style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>So du hien tai</Text>
-        <Text style={styles.balanceValue}>{((user && user.walletBalance) || 0).toLocaleString('vi-VN')}d</Text>
+        <Text style={styles.balanceValue}>{((user && user.wallet_balance) || 0).toLocaleString('vi-VN')}d</Text>
       </Card>
 
       <Text style={styles.sectionTitle}>Nap tien nhanh</Text>
@@ -121,6 +119,21 @@ export default function WalletScreen() {
 
       <AppButton title="Nap tien vao vi" onPress={handleTopUp} loading={loading} />
 
+      {topUpRequest ? (
+        <Card style={{ marginTop: 16 }}>
+          <Text>Quét mã và giữ nguyên nội dung chuyển khoản</Text>
+          <Image
+            accessibilityLabel="Mã QR nạp ví"
+            source={{ uri: topUpRequest.qrCodeUrl }}
+            style={{ width: 220, height: 220, alignSelf: 'center' }}
+          />
+          <Text selectable>{topUpRequest.transferContent}</Text>
+          <Text>{topUpRequest.amount.toLocaleString('vi-VN')} đ</Text>
+          <Text>Số dư cập nhật sau khi hệ thống xác nhận giao dịch.</Text>
+        </Card>
+      ) : null}
+
+      {app.historyError ? <Text accessibilityRole="alert">{app.historyError}</Text> : null}
       <Text style={styles.sectionTitle}>Giao dich gan day</Text>
       <View style={styles.txList}>
         {recentTx.map(function (tx) {

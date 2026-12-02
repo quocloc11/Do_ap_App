@@ -1,217 +1,70 @@
-// src/context/AppContext.js
-import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
-import { db } from '../firebase'; // Đường dẫn trỏ tới file firebase.js của bạn
-import {
-  collection,
-  doc,
-  setDoc,
-  addDoc,
-  updateDoc,
-  onSnapshot,
-  getDoc,
-  Timestamp
-} from 'firebase/firestore';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { logoutUser } from '../redux/slices/authSlice';
+import { setStations } from '../redux/slices/stationSlice';
+import api from '../services/api';
 import { chargingService } from '../services/chargingService';
-var AppContext = createContext(null);
+import { useApiData } from '../services/useApiData';
 
-export function AppProvider(props) {
-  var children = props.children;
+const AppContext = createContext(null);
 
-  // ---------- AUTH ----------
-  var isLoggedInState = useState(false);
-  var isLoggedIn = isLoggedInState[0];
-  var setIsLoggedIn = isLoggedInState[1];
-
-  var userState = useState(null);
-  var user = userState[0];
-  var setUser = userState[1];
-
-  // ID user mặc định trên Firestore tương ứng với seedData của bạn (U001)
-  const currentUserId = "U001";
-
-  // Sửa lại hàm login để tự động kéo thông tin user 'U001' từ Firestore về ngay khi đăng nhập
-  function login(email, password) {
-    return new Promise(function (resolve, reject) {
-      setTimeout(async function () {
-        if (!email || !password) {
-          reject(new Error('Vui long nhap email va mat khau'));
-          return;
-        }
-        try {
-          // Lấy trực tiếp document U001 từ Firestore xuống App
-          const userDocRef = doc(db, "Users", currentUserId);
-          const docSnap = await getDoc(userDocRef);
-
-          if (docSnap.exists()) {
-            setUser({ id: docSnap.id, ...docSnap.data() });
-          } else {
-            // Nếu không tìm thấy U001, gán dữ liệu mặc định tránh lỗi null
-            setUser({ id: currentUserId, rfid_cards: [], wallet_balance: 0 });
-          }
-
-          setIsLoggedIn(true);
-          resolve(true);
-        } catch (error) {
-          console.error("Lỗi đăng nhập lấy user:", error);
-          reject(error);
-        }
-      }, 600);
-    });
-  }
-
-  function register(fullName, email, phone, password) {
-    return new Promise(function (resolve, reject) {
-      setTimeout(async function () {
-        if (!fullName || !email || !phone || !password) {
-          reject(new Error('Vui long dien day du thong tin'));
-          return;
-        }
-        try {
-          // Tạo user mới trực tiếp lên Firestore collection Users
-          const newUserRef = doc(db, "Users", "U_" + Date.now());
-          const userData = {
-            full_name: fullName,
-            email: email,
-            phone: phone,
-            wallet_balance: 0,
-            rfid_cards: []
-          };
-          await setDoc(newUserRef, userData);
-          setUser({ id: newUserRef.id, ...userData });
-          setIsLoggedIn(true);
-          resolve(true);
-        } catch (err) {
-          reject(err);
-        }
-      }, 600);
-    });
-  }
-
-  function logout() {
-    setIsLoggedIn(false);
-    setUser(null);
-  }
-
-  // ---------- WALLET ----------
-  function topUp(amount) {
-    return new Promise(async function (resolve, reject) {
-      try {
-        if (!user) return reject(new Error('Chua dang nhap'));
-        const newBalance = (user.wallet_balance || user.walletBalance || 0) + amount;
-        const userRef = doc(db, "Users", user.id || currentUserId);
-
-        await updateDoc(userRef, {
-          wallet_balance: newBalance
-        });
-
-        resolve(true);
-      } catch (error) {
-        console.error("Lỗi nạp tiền:", error);
-        reject(error);
-      }
-    });
-  }
-
-  function deductWallet(amount) {
-    // Sẽ được gọi tự động khi thanh toán phiên sạc
-    if (!user) return;
-    const currentBal = user.wallet_balance || user.walletBalance || 0;
-    const newBalance = Math.max(0, currentBal - amount);
-    const userRef = doc(db, "Users", user.id || currentUserId);
-    updateDoc(userRef, { wallet_balance: newBalance });
-  }
-
-  // ---------- RFID ----------
-  function linkRfidCard(cardId, vehicleName) {
-    return new Promise(async function (resolve, reject) {
-      try {
-        if (!cardId || cardId.length < 4) {
-          reject(new Error('Ma the RFID khong hop le'));
-          return;
-        }
-        const existingCards = user.rfid_cards || [];
-        const newCard = {
-          card_id: cardId,
-          vehicle_name: vehicleName || 'Xe chua dat ten',
-          isDefault: existingCards.length === 0,
-        };
-        const updatedCards = existingCards.concat([newCard]);
-
-        const userRef = doc(db, "Users", user.id || currentUserId);
-        await updateDoc(userRef, { rfid_cards: updatedCards });
-
-        resolve(true);
-      } catch (error) {
-        reject(error);
-      }
-    });
-  }
-
-  // ---------- STATIONS (Đồng bộ real-time từ Firebase) ----------
-  var stationsState = useState([]);
-  var stations = stationsState[0];
-  var setStations = stationsState[1];
+export function AppProvider({ children }) {
+  const dispatch = useDispatch();
+  const { user: signedInUser, token } = useSelector(state => state.auth);
+  const stations = useSelector(state => state.station.stations);
+  const [accountRevision, setAccountRevision] = useState(0);
+  const onUnauthorized = useCallback(() => dispatch(logoutUser()), [dispatch]);
+  const { data: stationData, error: stationsError } = useApiData('/stations');
+  const { data: account } = useApiData(token ? '/me' : null, token, accountRevision, onUnauthorized);
+  const { data: transactions, error: historyError } = useApiData(
+    token ? '/me/transactions' : null, token, accountRevision, onUnauthorized
+  );
+  const user = account || signedInUser;
+  const history = (transactions || []).filter(transaction => transaction.type === 'charging');
 
   useEffect(() => {
-    // Lắng nghe danh sách trạm sạc thay đổi từ Web Admin hoặc thực tế
-    const unsubscribe = onSnapshot(collection(db, "Stations"), (snapshot) => {
-      const list = snapshot.docs.map(docSnap => {
-        const data = docSnap.data();
-        return {
-          id: docSnap.id,
-          name: data.name,
-          location: data.location,
-          latitude: data.latitude,
-          longitude: data.longitude,
-          status: data.status,
-          pricePerKwh: data.price_per_kwh,
-          totalSlots: data.total_slots,
-          availableSlots: data.available_slots,
-        };
-      });
-      setStations(list);
-    }, (error) => {
-      console.error("Lỗi tải danh sách trạm từ Firestore: ", error);
-    });
+    if (!stationData) return;
+    dispatch(setStations(stationData.map(station => ({
+      id: station.id,
+      name: station.name,
+      address: station.location,
+      latitude: station.latitude == null ? null : Number(station.latitude),
+      longitude: station.longitude == null ? null : Number(station.longitude),
+      status: (station.status || 'unknown').toLowerCase(),
+      pricePerKwh: station.price_per_kwh ?? 3500,
+      totalSlots: station.total_slots ?? 0,
+      availableSlots: station.available_slots ?? 0,
+      connectorType: station.connector_type,
+      maxPowerKw: station.max_power_kw,
+      rating: station.rating,
+      updatedAt: station.updatedAt,
+    }))));
+  }, [dispatch, stationData]);
 
-    return () => unsubscribe();
-  }, []);
+  async function topUp(amount, paymentMethod) {
+    const response = await api.post('/payment/create-topup-url', { amount, paymentMethod });
+    return response.data;
+  }
 
-  // ---------- HISTORY (Đồng bộ từ collection Transactions trên Firestore) ----------
-  var historyState = useState([]);
-  var history = historyState[0];
-  var setHistory = historyState[1];
-
-  useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, "Transactions"), (snapshot) => {
-      const list = snapshot.docs.map(docSnap => {
-        const d = docSnap.data();
-        return {
-          id: docSnap.id,
-          stationId: d.station_id,
-          stationName: d.station_name,
-          date: d.date?.toDate ? d.date.toDate().toISOString() : new Date().toISOString(),
-          energyKwh: d.energy_kwh,
-          durationMin: d.duration_min,
-          cost: d.cost,
-          cardId: d.card_id,
-          status: d.status,
-        };
-      });
-      // Sắp xếp lịch sử mới nhất lên đầu
-      setHistory(list);
-    }, (error) => {
-      console.error("Lỗi tải lịch sử giao dịch: ", error);
-    });
-
-    return () => unsubscribe();
-  }, []);
+  async function linkRfidCard(rfidUid, vehicleName) {
+    await api.post('/me/rfid', { rfidUid, vehicleName });
+    setAccountRevision(value => value + 1);
+  }
 
   // ---------- CHARGING SESSION (real-time simulation) ----------
   var chargingSessionState = useState(null);
   var chargingSession = chargingSessionState[0];
   var setChargingSession = chargingSessionState[1];
   var sessionIntervalRef = useRef(null);
+  const sessionOwner = useRef(token);
+  const paymentInFlight = useRef(null);
+  useEffect(() => {
+    sessionOwner.current = token;
+    return () => {
+      sessionOwner.current = null;
+      clearInterval(sessionIntervalRef.current);
+    };
+  }, [token]);
 
   // Hàm sinh thông số cảm biến giả lập (giữ nguyên để test app mobile mượt mà)
   function generateSensorReading() {
@@ -238,7 +91,7 @@ export function AppProvider(props) {
       temperature: 35,
       status: 'charging',
     };
-    setChargingSession(session);
+    setChargingSession({ ...session, owner: token });
 
     if (sessionIntervalRef.current) {
       clearInterval(sessionIntervalRef.current);
@@ -279,12 +132,13 @@ export function AppProvider(props) {
       sessionIntervalRef.current = null;
     }
 
-    if (!chargingSession) return;
+    if (!chargingSession || chargingSession.owner !== token || !user || paymentInFlight.current ||
+        ['completed', 'payment_unconfirmed'].includes(chargingSession.status)) return;
 
     var cost = Math.round(chargingSession.energyKwh * chargingSession.pricePerKwh);
 
     var payload = {
-      user_id: user ? user.id : "U001",
+      user_id: user.id,
       station_id: chargingSession.stationId,
       energy_kwh: Number(chargingSession.energyKwh.toFixed(2)),
       duration_min: Math.max(1, Math.round(chargingSession.elapsedSec / 60)),
@@ -292,21 +146,23 @@ export function AppProvider(props) {
       card_id: chargingSession.cardId
     };
 
+    const request = {};
+    paymentInFlight.current = request;
     try {
-      // Gọi Backend Node.js xử lý (Server sẽ tự động trừ tiền ví và lưu lịch sử an toàn)
-      const result = await chargingService.stopAndPaySession(payload);
-      console.log("✅ [BACKEND SUCCESS]:", result.message);
-
-      // Cập nhật state local trên app...
-      deductWallet(cost);
+      await chargingService.stopAndPaySession(payload);
+      if (sessionOwner.current !== token) return;
+      setAccountRevision(value => value + 1);
+      setChargingSession(previous => previous?.owner === token ? { ...previous, status: 'completed' } : previous);
     } catch (error) {
-      console.error("❌ Thanh toán thất bại:", error.message);
+      if (sessionOwner.current === token) {
+        setChargingSession(previous => previous?.owner === token
+          ? { ...previous, status: 'payment_unconfirmed' }
+          : previous);
+        throw error;
+      }
+    } finally {
+      if (paymentInFlight.current === request) paymentInFlight.current = null;
     }
-
-    setChargingSession(function (prev) {
-      if (!prev) return prev;
-      return Object.assign({}, prev, { status: 'completed' });
-    });
   }
 
   function clearChargingSession() {
@@ -314,17 +170,16 @@ export function AppProvider(props) {
   }
 
   var value = {
-    isLoggedIn: isLoggedIn,
-    user: user,
-    login: login,
-    register: register,
-    logout: logout,
-    topUp: topUp,
-    deductWallet: deductWallet,
-    linkRfidCard: linkRfidCard,
-    stations: stations,
-    history: history,
-    chargingSession: chargingSession,
+    user,
+    token,
+    onUnauthorized,
+    topUp,
+    linkRfidCard,
+    stations,
+    stationsError,
+    history,
+    historyError,
+    chargingSession: chargingSession?.owner === token ? chargingSession : null,
     startChargingSession: startChargingSession,
     stopChargingSession: stopChargingSession,
     clearChargingSession: clearChargingSession,

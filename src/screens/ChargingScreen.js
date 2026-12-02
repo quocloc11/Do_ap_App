@@ -14,7 +14,9 @@ export default function ChargingScreen(props) {
   var navigation = props.navigation;
   var app = useApp();
   var chargingSession = app.chargingSession;
-  var stopChargingSession = app.stopChargingSession;
+  var stopChargingSession = () => {
+    app.stopChargingSession().catch(() => Alert.alert('Không thể xác nhận thanh toán', 'Vui lòng kiểm tra lịch sử giao dịch.'));
+  };
   var clearChargingSession = app.clearChargingSession;
 
   useEffect(
@@ -22,7 +24,7 @@ export default function ChargingScreen(props) {
       if (chargingSession && chargingSession.status === 'overload_protect') {
         Alert.alert(
           'Canh bao qua tai!',
-          'Dong dien vuot nguong an toan. Ro-le da tu dong ngat de bao ve he thong.',
+          'Phiên mô phỏng báo dòng điện vượt ngưỡng.',
           [
             {
               text: 'Da hieu',
@@ -106,6 +108,15 @@ export default function ChargingScreen(props) {
     );
   }
 
+  if (chargingSession.status === 'payment_unconfirmed') {
+    return (
+      <View style={styles.emptyContainer}>
+        <Text accessibilityRole="alert">Chưa xác nhận thanh toán. Vui lòng kiểm tra lịch sử giao dịch.</Text>
+        <AppButton title="Xem lịch sử" variant="outline" onPress={goHistory} style={styles.emptyBtn} />
+      </View>
+    );
+  }
+
   var isOverload = chargingSession.status === 'overload_protect';
 
   return (
@@ -115,7 +126,7 @@ export default function ChargingScreen(props) {
         <View style={[styles.statusBadge, { backgroundColor: isOverload ? '#FDEAEA' : '#E8F5EE' }]}>
           <View style={[styles.pulseDot, { backgroundColor: isOverload ? COLORS.danger : COLORS.success }]} />
           <Text style={[styles.statusBadgeText, { color: isOverload ? COLORS.danger : COLORS.success }]}>
-            {isOverload ? 'Da ngat - Qua tai' : 'Dang sac an toan'}
+            {isOverload ? 'Mô phỏng · Quá tải' : 'Đang sạc · Mô phỏng'}
           </Text>
         </View>
       </View>
@@ -144,8 +155,7 @@ export default function ChargingScreen(props) {
       </Card>
 
       <Text style={styles.protectNote}>
-        He thong tu dong giam sat dong dien lien tuc. Ro-le se ngat ngay khi phat hien qua tai de dam bao an toan
-        phong chong chay no.
+        Các chỉ số trên màn hình này là dữ liệu mô phỏng.
       </Text>
 
       <AppButton title="Dung sac" variant="danger" onPress={handleStop} style={styles.stopBtn} disabled={isOverload} />

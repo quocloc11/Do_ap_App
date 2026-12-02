@@ -1,16 +1,5 @@
 // src/services/chargingService.js
-import axios from 'axios';
-
-// Đổi localhost thành IP Wi-Fi của máy tính
-const API_BASE_URL = 'http://192.168.1.8:5000/api';
-
-const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+import apiClient from './api';
 
 export const chargingService = {
   // Lấy danh sách trạm sạc từ Server

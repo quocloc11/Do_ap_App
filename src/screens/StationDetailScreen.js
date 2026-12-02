@@ -121,7 +121,10 @@ export default function StationDetailScreen(props) {
         {chargers.data?.length === 0 ? <Text>Chưa có trụ đăng ký.</Text> : null}
         {chargers.data?.map(charger => (
           <View key={charger.id} style={{ marginTop: 10 }}>
-            <Text>Trụ {charger.code || charger.id} · {charger.status}</Text>
+            <Text>Trụ {charger.code || charger.id} · {charger.offline ? 'Mất kết nối thiết bị' : charger.status}</Text>
+            <Text>Relay {charger.relayClosed == null ? 'chưa rõ' : charger.relayClosed ? 'đóng' : 'ngắt'}</Text>
+            {charger.source === 'device' && !charger.offline ? <Text>{charger.voltage ?? '—'} V · {charger.current ?? '—'} A · {charger.temperature ?? '—'} °C</Text> : null}
+            <Text>{charger.source === 'device' ? 'Dữ liệu thiết bị' : 'Chưa có dữ liệu đo từ thiết bị'}</Text>
             <Text>{describeUpdate(charger.updatedAt)}</Text>
           </View>
         ))}
@@ -146,7 +149,9 @@ export default function StationDetailScreen(props) {
       </Card>
 
       <View style={styles.actionWrap}>
-        {alreadyChargingHere ? (
+        {station.deviceProtocol === 'v2' ? (
+          <Text>Quẹt thẻ RFID tại trụ để bắt đầu. Theo dõi phiên trong mục Phiên sạc của tôi.</Text>
+        ) : alreadyChargingHere ? (
           <AppButton title="Xem phien sac dang dien ra" onPress={goToCharging} />
         ) : (
           <AppButton
@@ -158,10 +163,10 @@ export default function StationDetailScreen(props) {
         )}
       </View>
 
-      <Text style={styles.note}>
+      {station.deviceProtocol !== 'v2' && <Text style={styles.note}>
         * Sau khi quet the RFID, he thong tai tram se xac thuc xe va mo ro-le cap dien. Dong sac va dien ap se duoc
         giam sat lien tuc de tu dong ngat khi qua tai hoac sac day.
-      </Text>
+      </Text>}
     </ScrollView>
   );
 }

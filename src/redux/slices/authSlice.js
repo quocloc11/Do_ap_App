@@ -1,7 +1,7 @@
 // src/redux/slices/authSlice.js
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import api from '../../services/api';
+import api, { apiError } from '../../services/api';
 
 // 1. Kiểm tra trạng thái đăng nhập khi khởi động App (Persistent Login)
 export const checkAuthStatus = createAsyncThunk(
@@ -39,7 +39,7 @@ export const loginUser = createAsyncThunk(
 
       return { token, user };
     } catch (error) {
-      const message = error.response?.data?.message || 'Không thể kết nối đến máy chủ';
+      const message = apiError(error);
       return thunkAPI.rejectWithValue(message);
     }
   }
@@ -65,7 +65,7 @@ export const registerUser = createAsyncThunk(
       const response = await api.post('/auth/register', { email, password, full_name, phone });
       return response.data.user;
     } catch (error) {
-      const message = error.response?.data?.message || 'Đăng ký thất bại';
+      const message = apiError(error);
       return thunkAPI.rejectWithValue(message);
     }
   }

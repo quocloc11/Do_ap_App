@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api from './api';
+import api, { apiError } from './api';
 
 export function useApiData(path, scope = '', revision = 0, onUnauthorized) {
   const [result, setResult] = useState({ path: null, scope: '', data: null, error: '' });
@@ -19,7 +19,7 @@ export function useApiData(path, scope = '', revision = 0, onUnauthorized) {
         if (error.response?.status === 401) onUnauthorized?.();
         setResult(previous => ({
           path, scope, data: previous.path === path && previous.scope === scope ? previous.data : null,
-          error: error.response?.data?.message || 'Không thể cập nhật dữ liệu.',
+          error: apiError(error),
         }));
       } finally {
         if (!controller.signal.aborted) timer = setTimeout(refresh, 10000);

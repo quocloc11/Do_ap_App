@@ -2,10 +2,10 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://192.168.1.8:5000/api';
+import { API_URL } from './apiConfig';
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: API_URL,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
@@ -27,5 +27,13 @@ api.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
+
+export function apiError(error) {
+  const message = error.response?.data?.message;
+  if (message) return message;
+  if (['ECONNABORTED', 'ETIMEDOUT'].includes(error.code)) return 'Máy chủ phản hồi quá chậm. Vui lòng thử lại.';
+  if (!error.response) return 'Không kết nối được máy chủ. Hãy kiểm tra Wi-Fi và địa chỉ EXPO_PUBLIC_API_URL.';
+  return `Yêu cầu thất bại (${error.response.status}).`;
+}
 
 export default api;

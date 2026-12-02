@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 // src/screens/WalletScreen.js
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Image } from 'react-native';
@@ -50,7 +51,7 @@ export default function WalletScreen() {
         setAmount('');
       })
       .catch(error => {
-        Alert.alert('Không thể tạo yêu cầu nạp', error.response?.data?.message || 'Vui lòng thử lại.');
+        Alert.alert('Không thể tạo yêu cầu nạp', apiError(error));
       })
       .finally(() => setLoading(false));
   }

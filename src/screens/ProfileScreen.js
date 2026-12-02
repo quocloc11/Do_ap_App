@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 // src/screens/ProfileScreen.js (Giao diện đã được làm to rõ, hiện đại)
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
@@ -41,7 +42,7 @@ export default function ProfileScreen() {
         setShowAddForm(false);
         Alert.alert('Thành công', 'Đã liên kết thẻ RFID mới!');
       })
-      .catch(error => setError(error.response?.data?.message || 'Không thể liên kết thẻ.'))
+      .catch(error => setError(apiError(error)))
       .finally(() => setLoading(false));
   }
 

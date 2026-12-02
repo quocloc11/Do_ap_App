@@ -38,6 +38,7 @@ export function AppProvider({ children }) {
       maxPowerKw: station.max_power_kw,
       rating: station.rating,
       updatedAt: station.updatedAt,
+      deviceProtocol: station.deviceProtocol,
     }))));
   }, [dispatch, stationData]);
 

@@ -24,6 +24,8 @@ export default function SessionMonitorScreen({ route, navigation }) {
         {data ? (
           <>
             <Text>Trụ {data.chargerId} · {data.status}</Text>
+            <Text>{data.source === 'device' ? 'Dữ liệu thiết bị' : 'Nguồn phiên chưa xác định'}</Text>
+            {data.reason ? <Text>Lý do dừng {data.reason}</Text> : null}
             {data.startedAt ? <Text>Bắt đầu {new Date(data.startedAt).toLocaleString('vi-VN')}</Text> : null}
             {data.endedAt ? <Text>Kết thúc {new Date(data.endedAt).toLocaleString('vi-VN')}</Text> : null}
             <Text>{describeUpdate(data.updatedAt)}</Text>

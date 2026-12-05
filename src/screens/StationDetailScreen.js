@@ -108,7 +108,7 @@ export default function StationDetailScreen(props) {
         <InfoRow icon="speedometer-outline" label="Cong suat toi da" value={station.maxPowerKw == null ? '—' : station.maxPowerKw + ' kW'} />
         <InfoRow icon="cash-outline" label="Gia dien" value={station.pricePerKwh.toLocaleString('vi-VN') + 'd / kWh'} />
         <InfoRow icon="git-branch-outline" label="Loai dau sac" value={station.connectorType || '—'} />
-        <InfoRow icon="layers-outline" label="So cho trong" value={station.availableSlots + ' / ' + station.totalSlots} />
+        {station.deviceProtocol !== 'v2' && <InfoRow icon="layers-outline" label="Số chỗ theo hệ thống cũ" value={station.availableSlots + ' / ' + station.totalSlots} />}
         <InfoRow icon="star-outline" label="Danh gia" value={station.rating == null ? '—' : station.rating + ' / 5'} />
       </Card>
 

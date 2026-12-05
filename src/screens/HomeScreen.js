@@ -15,8 +15,11 @@ var STATUS_CONFIG = {
 // 🌟 Cấu hình màu sắc Marker thông minh theo trạng thái trạm & số cổng trống
 function getMarkerStyling(station) {
   var isOfflineOrMaint = station.status !== 'active';
+  if (station.deviceProtocol === 'v2' && !isOfflineOrMaint) {
+    return { badgeColor: COLORS.primary, iconName: 'flash', label: 'Xem trụ' };
+  }
   var available = station.availableSlots || 0;
-  var total = station.totalSlots || 6;
+  var total = station.totalSlots || 0;
 
   if (isOfflineOrMaint) {
     // Bảo trì hoặc ngoại tuyến -> Màu Đỏ/Xám cảnh báo
@@ -176,7 +179,7 @@ export default function HomeScreen(props) {
                     <Ionicons name={markerInfo.iconName} size={13} color="#fff" />
                   </View>
                   <Text style={styles.markerText}>
-                    {station.availableSlots !== undefined ? `${station.availableSlots}/${station.totalSlots}` : markerInfo.label}
+                    {station.deviceProtocol !== 'v2' && station.availableSlots !== undefined ? `${station.availableSlots}/${station.totalSlots}` : markerInfo.label}
                   </Text>
                 </View>
 
@@ -186,7 +189,7 @@ export default function HomeScreen(props) {
                     <Text style={styles.calloutSub} numberOfLines={1}>{station.address}</Text>
                     <View style={[styles.calloutFooter, { backgroundColor: station.status === 'active' ? '#E8F5EE' : '#FFEBEE' }]}>
                       <Text style={[styles.calloutBadgeText, { color: markerInfo.badgeColor }]}>
-                        {station.status === 'active' ? `⚡ Còn ${station.availableSlots} cổng trống` : '🛠️ Đang bảo trì / Tạm ngưng'}
+                        {station.status === 'active' ? (station.deviceProtocol === 'v2' ? 'Xem trạng thái từng trụ' : `⚡ Còn ${station.availableSlots} cổng trống`) : '🛠️ Đang bảo trì / Tạm ngưng'}
                       </Text>
                     </View>
                   </View>
@@ -240,7 +243,7 @@ function StationListItem(props) {
             <Text style={[styles.statusText, { color: statusInfo.color }]}>{statusInfo.text}</Text>
           </View>
           <Text style={styles.slotsText}>
-            ⚡ {station.availableSlots}/{station.totalSlots} trống
+            {station.deviceProtocol === 'v2' ? 'Xem trụ sạc' : `⚡ ${station.availableSlots}/${station.totalSlots} trống`}
           </Text>
         </View>
       </View>

@@ -1,7 +1,7 @@
 // src/screens/HomeScreen.js (Smart Color Marker & Modern Map UI)
 import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput } from 'react-native';
-import MapView, { Marker, Callout } from 'react-native-maps';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Platform } from 'react-native';
+import MapView, { Marker, Callout } from '../components/StationMap';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { COLORS, RADIUS, SHADOW } from '../theme';
@@ -51,7 +51,7 @@ export default function HomeScreen(props) {
   const { user, stations, stationsError } = useApp();
 
   var [search, setSearch] = useState('');
-  var [viewMode, setViewMode] = useState('map'); // 'map' | 'list'
+  var [viewMode, setViewMode] = useState(Platform.OS === 'web' ? 'list' : 'map');
 
   var filteredStations = useMemo(
     function () {
@@ -129,9 +129,9 @@ export default function HomeScreen(props) {
             </TouchableOpacity>
           ) : null}
         </View>
-        <TouchableOpacity style={styles.toggleBtn} onPress={toggleViewMode} activeOpacity={0.8}>
+        {Platform.OS !== 'web' && <TouchableOpacity style={styles.toggleBtn} onPress={toggleViewMode} activeOpacity={0.8}>
           <Ionicons name={viewMode === 'map' ? 'list' : 'map-outline'} size={21} color={COLORS.primary} />
-        </TouchableOpacity>
+        </TouchableOpacity>}
       </View>
 
       {/* Chú thích màu sắc bản đồ (Legend) hỗ trợ người dùng tối đa */}

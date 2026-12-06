@@ -7,7 +7,7 @@ import Card from '../components/Card';
 import AppButton from '../components/AppButton';
 import { COLORS, RADIUS, SHADOW } from '../theme';
 
-export default function HistoryScreen() {
+export default function HistoryScreen({ navigation }) {
   var app = useApp();
   var history = app.history;
 
@@ -17,7 +17,11 @@ export default function HistoryScreen() {
 
   function openDetail(tx) {
     return function () {
-      setSelected(tx);
+      if (tx.sessionId) {
+        navigation.navigate('SessionMonitor', { sessionId: tx.sessionId });
+      } else {
+        setSelected(tx);
+      }
     };
   }
 

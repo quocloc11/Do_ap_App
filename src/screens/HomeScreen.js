@@ -54,7 +54,9 @@ export default function HomeScreen(props) {
   const focused = useIsFocused();
   const { data: sessions } = useApiData(focused && token ? '/me/sessions' : null, token, 0, onUnauthorized);
   const currentSession = sessions?.find(item => ['active', 'charging'].includes(item.status))
-    || sessions?.find(item => item.amountDue > 0);
+    || sessions?.find(item => item.amountDue > 0)
+    || sessions?.filter(item => item.receipt?.endedAt)
+      .sort((a, b) => b.receipt.endedAt.localeCompare(a.receipt.endedAt))[0];
 
   const watchedSession = useRef(null);
   useEffect(() => {
@@ -62,7 +64,7 @@ export default function HomeScreen(props) {
     const previous = watchedSession.current?.token === token ? watchedSession.current.id : null;
     const active = sessions.find(item => ['active', 'charging'].includes(item.status));
     const ended = sessions.find(item => item.id === previous &&
-      !['active', 'charging'].includes(item.status) && item.payment);
+      !['active', 'charging'].includes(item.status) && item.receipt);
     watchedSession.current = { token, id: active?.id };
     if (ended) navigation.navigate('SessionMonitor', { sessionId: ended.id });
   }, [focused, sessions, token, navigation]);
@@ -118,7 +120,8 @@ export default function HomeScreen(props) {
       {stationsError ? <Text accessibilityRole="alert">{stationsError}</Text> : null}
       {currentSession && <TouchableOpacity accessibilityRole="button" style={{ padding: 12, backgroundColor: '#e0f0ff' }}
         onPress={() => navigation.navigate('SessionMonitor', { sessionId: currentSession.id })}>
-        <Text>{currentSession.amountDue > 0 ? 'Có phiên cần thanh toán · Xem QR' : 'Đang có phiên sạc · Xem số đo'}</Text>
+        <Text>{currentSession.amountDue > 0 ? 'Có phiên cần thanh toán · Xem hóa đơn'
+          : currentSession.receipt ? 'Xem hóa đơn phiên gần nhất' : 'Đang có phiên sạc · Xem số đo'}</Text>
       </TouchableOpacity>}
       <View style={styles.header}>
         <View style={styles.userInfo}>

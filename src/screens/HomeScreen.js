@@ -1,9 +1,11 @@
 // src/screens/HomeScreen.js (Smart Color Marker & Modern Map UI)
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Platform } from 'react-native';
 import MapView, { Marker, Callout } from '../components/StationMap';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
+import { useIsFocused } from '@react-navigation/native';
+import { useApiData } from '../services/useApiData';
 import { COLORS, RADIUS, SHADOW } from '../theme';
 
 var STATUS_CONFIG = {
@@ -48,7 +50,22 @@ function getMarkerStyling(station) {
 export default function HomeScreen(props) {
   var navigation = props.navigation;
 
-  const { user, stations, stationsError } = useApp();
+  const { user, stations, stationsError, token, onUnauthorized } = useApp();
+  const focused = useIsFocused();
+  const { data: sessions } = useApiData(focused && token ? '/me/sessions' : null, token, 0, onUnauthorized);
+  const currentSession = sessions?.find(item => ['active', 'charging'].includes(item.status))
+    || sessions?.find(item => item.amountDue > 0);
+
+  const watchedSession = useRef(null);
+  useEffect(() => {
+    if (!focused || !sessions || !token) return;
+    const previous = watchedSession.current?.token === token ? watchedSession.current.id : null;
+    const active = sessions.find(item => ['active', 'charging'].includes(item.status));
+    const ended = sessions.find(item => item.id === previous &&
+      !['active', 'charging'].includes(item.status) && item.payment);
+    watchedSession.current = { token, id: active?.id };
+    if (ended) navigation.navigate('SessionMonitor', { sessionId: ended.id });
+  }, [focused, sessions, token, navigation]);
 
   var [search, setSearch] = useState('');
   var [viewMode, setViewMode] = useState(Platform.OS === 'web' ? 'list' : 'map');
@@ -99,6 +116,10 @@ export default function HomeScreen(props) {
     <View style={styles.container}>
       {/* Header Dashboard Cao Cấp */}
       {stationsError ? <Text accessibilityRole="alert">{stationsError}</Text> : null}
+      {currentSession && <TouchableOpacity accessibilityRole="button" style={{ padding: 12, backgroundColor: '#e0f0ff' }}
+        onPress={() => navigation.navigate('SessionMonitor', { sessionId: currentSession.id })}>
+        <Text>{currentSession.amountDue > 0 ? 'Có phiên cần thanh toán · Xem QR' : 'Đang có phiên sạc · Xem số đo'}</Text>
+      </TouchableOpacity>}
       <View style={styles.header}>
         <View style={styles.userInfo}>
           <Text style={styles.greeting}>Xin chào, 👋</Text>

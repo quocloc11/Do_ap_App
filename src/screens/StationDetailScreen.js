@@ -6,7 +6,6 @@ import { useIsFocused } from '@react-navigation/native';
 import { describeUpdate, useApiData } from '../services/useApiData';
 import { useApp } from '../context/AppContext';
 import Card from '../components/Card';
-import AppButton from '../components/AppButton';
 import { COLORS } from '../theme';
 
 var STATUS_LABEL = {
@@ -30,7 +29,6 @@ export default function StationDetailScreen(props) {
     focused && app.token ? '/me/sessions' + query : null, app.token, 0, app.onUnauthorized
   );
   var stations = app.stations;
-  var chargingSession = app.chargingSession;
 
   var station = null;
   for (var i = 0; i < stations.length; i++) {
@@ -53,34 +51,8 @@ export default function StationDetailScreen(props) {
     text: station.status || 'Khong ro',
     color: COLORS.textSecondary
   };
-  // Kiểm tra xem trạm có thực sự rỗi và khỏe mạnh không
-  // Cho phép cả 'active' hoặc 'Active' đều được tính là trạm khỏe mạnh
-  var isHealthy = station.status === 'active' || station.status === 'Active';
-  var hasSlots = station.availableSlots > 0;
-  var canCharge = isHealthy && hasSlots;
-
-  // Xác định câu thông báo chi tiết khi trạm có vấn đề
-  var disableReasonMessage = 'Tram hien khong kha dung';
-  if (station.status === 'maintenance') {
-    disableReasonMessage = 'Tram dang trong che do bao tri';
-  } else if (station.status === 'damaged') {
-    disableReasonMessage = 'Tram dang bi loi phan cung (Damaged)';
-  } else if (station.status === 'overloaded' || station.availableSlots === 0) {
-    disableReasonMessage = 'Tram dang bi qua tai / het cho';
-  }
-  var alreadyChargingHere =
-    chargingSession && chargingSession.stationId === station.id && chargingSession.status === 'charging';
-
   function goBack() {
     navigation.goBack();
-  }
-
-  function goToCharging() {
-    navigation.navigate('Charging');
-  }
-
-  function goToRfid() {
-    navigation.navigate('RFID', { stationId: station.id });
   }
 
   return (
@@ -148,25 +120,11 @@ export default function StationDetailScreen(props) {
         ))}
       </Card>
 
-      <View style={styles.actionWrap}>
-        {station.deviceProtocol === 'v2' ? (
-          <Text>Quẹt thẻ RFID tại trụ để bắt đầu. Theo dõi phiên trong mục Phiên sạc của tôi.</Text>
-        ) : alreadyChargingHere ? (
-          <AppButton title="Xem phien sac dang dien ra" onPress={goToCharging} />
-        ) : (
-          <AppButton
-            title={canCharge ? 'Quét thẻ RFID để bắt đầu sạc' : disableReasonMessage}
-            onPress={goToRfid}
-            disabled={!canCharge}
-            icon={<Ionicons name="card-outline" size={18} color="#fff" />}
-          />
-        )}
-      </View>
-
-      {station.deviceProtocol !== 'v2' && <Text style={styles.note}>
-        * Sau khi quet the RFID, he thong tai tram se xac thuc xe va mo ro-le cap dien. Dong sac va dien ap se duoc
-        giam sat lien tuc de tu dong ngat khi qua tai hoac sac day.
-      </Text>}
+      <Text style={styles.note}>
+        {station.deviceProtocol === 'v2'
+          ? 'Quẹt thẻ RFID tại trụ để bắt đầu. Theo dõi trong Phiên sạc của tôi.'
+          : 'Trạm đang giám sát thiết bị. Hãy thao tác trực tiếp trên trụ.'}
+      </Text>
     </ScrollView>
   );
 }

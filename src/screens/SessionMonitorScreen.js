@@ -15,6 +15,11 @@ function metric(value, unit, digits) {
   return display === null ? '—' : `${display} ${unit}`;
 }
 
+function energyLabel(kwh) {
+  if (kwh > 0 && kwh < 0.001) return metric(kwh * 1000000, 'mWh', 6);
+  return metric(kwh, 'kWh', 6);
+}
+
 function Metric({ label, value }) {
   return (
     <View style={styles.metric}>
@@ -38,6 +43,8 @@ export default function SessionMonitorScreen({ route, navigation }) {
   const elapsed = receipt?.elapsedSec ?? data?.elapsedSec;
   const duration = Number.isFinite(elapsed) ? `${Math.floor(elapsed / 60)} phút ${elapsed % 60} giây` : '—';
   const energy = receipt?.energyKwh ?? data?.energyKwh;
+  const beforeRounding = receipt?.energyChargeBeforeRoundingVnd;
+  const endedAt = receipt?.endedAt ?? data?.endedAt;
   const estimate = live && Number.isFinite(energy) && Number.isFinite(data.pricePerKwh)
     ? Math.round(energy * data.pricePerKwh) : null;
   const title = receipt ? 'Hóa đơn phiên sạc' : waiting ? 'Đang chờ trụ bắt đầu' : active ? 'Phiên đang sạc' : 'Phiên sạc';
@@ -65,7 +72,7 @@ export default function SessionMonitorScreen({ route, navigation }) {
             <Text style={styles.heading}>{receipt ? 'Tổng kết phiên' : 'Thông số sạc'}</Text>
             <View style={styles.grid}>
               <Metric label="Thời gian" value={duration} />
-              <Metric label="Điện tiêu thụ" value={metric(energy, 'kWh', 8)} />
+              <Metric label="Điện tiêu thụ" value={energyLabel(energy)} />
               {receipt ? <>
                 <Metric label="Công suất trung bình" value={metric(receipt.averagePowerW, 'W', 3)} />
                 <Metric label="Đơn giá" value={metric(receipt.pricePerKwh, 'đ/kWh', 0)} />
@@ -76,15 +83,27 @@ export default function SessionMonitorScreen({ route, navigation }) {
                 <Metric label="Phí tạm tính" value={metric(estimate, 'đ', 0)} />
               </>}
             </View>
-            <Text style={styles.label}>{describeUpdate(data.updatedAt)}</Text>
+            <Text style={styles.label}>{endedAt
+              ? 'Kết thúc lúc ' + new Date(endedAt).toLocaleString('vi-VN')
+              : describeUpdate(data.updatedAt)}</Text>
           </View>
 
           {receipt ? <View style={styles.card}>
-            <Text style={styles.heading}>Thanh toán</Text>
+            <Text style={styles.heading}>Chi tiết thanh toán</Text>
             <View style={styles.grid}>
               <Metric label="Tổng phí" value={metric(receipt.totalVnd, 'đ', 0)} />
               <Metric label="Đã thu" value={metric(receipt.collectedVnd, 'đ', 0)} />
             </View>
+            {Number.isFinite(beforeRounding) ? (
+              <View style={styles.calculation}>
+                <Text style={styles.label}>Điện năng × đơn giá</Text>
+                <Text style={styles.value}>{beforeRounding > 0 && beforeRounding < 0.000001 ? '< 0,000001 đ' : metric(beforeRounding, 'đ', 6)}</Text>
+                {receipt.totalVnd === 0 ? <Text style={styles.label}>{beforeRounding > 0
+                  ? 'Tiền điện làm tròn về 0 đồng. Bạn không có khoản cần thanh toán.'
+                  : 'Phiên này không phát sinh điện năng tính phí.'}</Text> : null}
+              </View>
+            ) : null}
+            {receipt.paidAt && receipt.totalVnd > 0 ? <Text style={styles.label}>Đã xác nhận lúc {new Date(receipt.paidAt).toLocaleString('vi-VN')}</Text> : null}
             {data.payment ? <>
               <Text style={styles.method}>Chuyển khoản ngân hàng · VietQR</Text>
               <Image source={{ uri: data.payment.qrUrl }} accessibilityLabel="Mã VietQR thanh toán phiên sạc" style={styles.qr} />
@@ -112,6 +131,7 @@ const styles = StyleSheet.create({
   label: { color: COLORS.textSecondary, fontSize: 13 },
   value: { color: COLORS.textPrimary, fontSize: 16, fontWeight: '700', marginTop: 4 },
   method: { color: COLORS.primaryDark, fontSize: 15, fontWeight: '700' },
+  calculation: { padding: 12, gap: 4, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md },
   qr: { width: 220, height: 220, alignSelf: 'center', backgroundColor: '#fff' },
   error: { color: COLORS.danger },
 });

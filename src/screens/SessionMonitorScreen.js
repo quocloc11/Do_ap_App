@@ -68,6 +68,13 @@ export default function SessionMonitorScreen({ route, navigation }) {
             <Text style={styles.heroLabel}>{receipt ? receipt.dueVnd > 0 ? 'Còn phải trả' : 'Tổng phí' : 'Công suất tức thời'}</Text>
           </View>
 
+          {active && data.overloadTestRequested ? <Text accessibilityRole="alert" style={styles.notice}>
+            Quản trị viên đang kiểm thử mô phỏng quá tải. Đang chờ thiết bị xác nhận dừng phiên.
+          </Text> : null}
+          {data.reason === 'overload_test' ? <Text style={styles.notice}>
+            Phiên đã dừng trong bài kiểm thử mô phỏng quá tải từ xa.
+          </Text> : null}
+
           <View style={styles.card}>
             <Text style={styles.heading}>{receipt ? 'Tổng kết phiên' : 'Thông số sạc'}</Text>
             <View style={styles.grid}>
@@ -133,5 +140,6 @@ const styles = StyleSheet.create({
   method: { color: COLORS.primaryDark, fontSize: 15, fontWeight: '700' },
   calculation: { padding: 12, gap: 4, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md },
   qr: { width: 220, height: 220, alignSelf: 'center', backgroundColor: '#fff' },
+  notice: { backgroundColor: '#fff3dc', color: '#704a13', borderRadius: RADIUS.md, padding: 12 },
   error: { color: COLORS.danger },
 });

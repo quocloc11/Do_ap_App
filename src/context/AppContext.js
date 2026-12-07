@@ -31,7 +31,7 @@ export function AppProvider({ children }) {
       latitude: station.latitude == null ? null : Number(station.latitude),
       longitude: station.longitude == null ? null : Number(station.longitude),
       status: (station.status || 'unknown').toLowerCase(),
-      pricePerKwh: station.price_per_kwh ?? 3500,
+      pricePerKwh: station.price_per_kwh ?? null,
       totalSlots: station.total_slots ?? 0,
       availableSlots: station.available_slots ?? 0,
       connectorType: station.connector_type,
@@ -81,7 +81,7 @@ export function AppProvider({ children }) {
     var session = {
       stationId: station.id,
       stationName: station.name,
-      pricePerKwh: station.pricePerKwh,
+      pricePerKwh: station.pricePerKwh ?? 3500,
       cardId: cardId,
       startTime: new Date().toISOString(),
       elapsedSec: 0,

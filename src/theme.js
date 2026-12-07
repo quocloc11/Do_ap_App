@@ -54,5 +54,3 @@ export const tabTitle = {
   color: COLORS.textPrimary,
   marginBottom: 16,
 };
-
-export const simulatedVoltage = volts => Number.isFinite(volts) ? volts * 70.6 : null;

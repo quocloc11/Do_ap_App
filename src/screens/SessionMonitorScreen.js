@@ -5,7 +5,7 @@ import { useIsFocused } from '@react-navigation/native';
 import AppButton from '../components/AppButton';
 import { useApp } from '../context/AppContext';
 import { describeUpdate, useApiData } from '../services/useApiData';
-import { COLORS, RADIUS, simulatedVoltage } from '../theme';
+import { COLORS, RADIUS } from '../theme';
 
 const format = (value, digits = 2) => Number.isFinite(value)
   ? value.toLocaleString('vi-VN', { maximumFractionDigits: digits }) : null;
@@ -93,7 +93,7 @@ export default function SessionMonitorScreen({ route, navigation }) {
                 <Metric label="Đơn giá" value={metric(receipt.pricePerKwh, 'đ/kWh', 0)} />
               </> : <>
                 <Metric label="Điện áp đo" value={metric(live ? data.voltage : null, 'V', 3)} />
-                {billingScale > 1 ? <Metric label="Điện áp mô phỏng" value={metric(live ? simulatedVoltage(data.voltage) : null, 'V', 1)} /> : null}
+                {billingScale > 1 ? <Metric label="Điện áp mô phỏng" value={metric(live ? data.simulatedVoltage : null, 'V', 1)} /> : null}
                 <Metric label="Dòng điện" value={metric(live ? data.current : null, 'A', 4)} />
                 <Metric label="Mức pin" value="Chưa có dữ liệu từ xe" />
                 <Metric label="Phí tạm tính" value={metric(estimate, 'đ', 0)} />

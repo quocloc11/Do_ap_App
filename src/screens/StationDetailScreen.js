@@ -6,7 +6,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { describeUpdate, useApiData } from '../services/useApiData';
 import { useApp } from '../context/AppContext';
 import Card from '../components/Card';
-import { COLORS, simulatedVoltage } from '../theme';
+import { COLORS } from '../theme';
 
 const states = { available: 'Sẵn sàng', charging: 'Đang sạc', maintenance: 'Bảo trì',
   offline: 'Mất kết nối', faulted: 'Có lỗi', unknown: 'Chưa có dữ liệu' };
@@ -101,7 +101,7 @@ export default function StationDetailScreen(props) {
               </View>
               {hasReading ? <View style={styles.metrics}>
                 <Reading label="Điện áp đo" value={format(charger.voltage, 'V', 3)} />
-                {station.billingScale > 1 ? <Reading label="Điện áp mô phỏng" value={format(simulatedVoltage(charger.voltage), 'V', 1)} /> : null}
+                {station.billingScale > 1 ? <Reading label="Điện áp mô phỏng" value={format(charger.simulatedVoltage, 'V', 1)} /> : null}
                 <Reading label="Dòng điện" value={format(charger.current, 'A', 4)} />
                 <Reading label="Công suất" value={format(charger.powerW, 'W', 3)} />
               </View> : null}

@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import Card from '../components/Card';
 import AppButton from '../components/AppButton';
-import { COLORS, RADIUS, SHADOW } from '../theme';
+import { COLORS, RADIUS, SHADOW, tabContent, tabTitle } from '../theme';
 
 const displayEnergy = kwh => kwh > 0 && kwh < 0.001
   ? `${(kwh * 1000000).toLocaleString('vi-VN', { maximumFractionDigits: 6 })} mWh`
@@ -137,9 +137,9 @@ function InvoiceRow(props) {
 }
 
 var styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background, paddingTop: 56 },
-  title: { fontSize: 22, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 16, paddingHorizontal: 20 },
-  listContent: { paddingHorizontal: 20, paddingBottom: 20 },
+  container: { flex: 1, backgroundColor: COLORS.background, paddingTop: 28 },
+  title: { ...tabContent, ...tabTitle },
+  listContent: { ...tabContent, paddingBottom: 32 },
   txRow: {
     flexDirection: 'row',
     alignItems: 'center',

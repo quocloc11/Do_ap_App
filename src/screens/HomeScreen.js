@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { useIsFocused } from '@react-navigation/native';
 import { useApiData } from '../services/useApiData';
-import { COLORS, RADIUS, SHADOW } from '../theme';
+import { COLORS, RADIUS, SHADOW, tabContent } from '../theme';
 
 var STATUS_CONFIG = {
   active: { text: 'Hoạt động', color: COLORS.success, bg: '#E8F5EE' },
@@ -256,7 +256,7 @@ var styles = StyleSheet.create({
   },
 
   // Station List Item Card
-  listContent: { width: '100%', maxWidth: 800, alignSelf: 'center', padding: 16, paddingBottom: 36 },
+  listContent: { ...tabContent, paddingBottom: 32 },
   stationCard: {
     flexDirection: 'row',
     alignItems: 'center',

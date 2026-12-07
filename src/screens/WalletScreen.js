@@ -7,7 +7,7 @@ import { useApp } from '../context/AppContext';
 import Card from '../components/Card';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
-import { COLORS, RADIUS } from '../theme';
+import { COLORS, RADIUS, tabContent, tabTitle } from '../theme';
 
 var QUICK_AMOUNTS = [50000, 100000, 200000, 500000];
 var PAYMENT_METHODS = [
@@ -71,6 +71,7 @@ export default function WalletScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+      <View style={styles.content}>
       <Text style={styles.title}>Ví của tôi</Text>
 
       <Card style={styles.balanceCard}>
@@ -79,7 +80,7 @@ export default function WalletScreen() {
       </Card>
 
       {user?.topUpEnabled === true ? (
-        <>
+        <Card style={styles.topUpPanel}>
           <Text style={styles.sectionTitle}>Nạp tiền nhanh</Text>
           <View style={styles.quickRow}>
             {QUICK_AMOUNTS.map(function (amt) {
@@ -136,7 +137,7 @@ export default function WalletScreen() {
               <Text>Số dư cập nhật sau khi hệ thống xác nhận giao dịch.</Text>
             </Card>
           ) : null}
-        </>
+        </Card>
       ) : user?.topUpEnabled === false ? (
         <Text>Nạp ví hiện chưa khả dụng.</Text>
       ) : null}
@@ -163,14 +164,17 @@ export default function WalletScreen() {
           </View>
         ))}
       </View>
+      </View>
     </ScrollView>
   );
 }
 
 var styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  scrollContent: { padding: 20, paddingTop: 56 },
-  title: { fontSize: 22, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 16 },
+  scrollContent: { paddingTop: 28, paddingBottom: 32 },
+  content: tabContent,
+  title: tabTitle,
+  topUpPanel: { marginTop: 14 },
   balanceCard: { backgroundColor: COLORS.primary, alignItems: 'center', paddingVertical: 24 },
   balanceLabel: { color: '#D8F0E4', fontSize: 13 },
   balanceValue: { color: '#fff', fontSize: 30, fontWeight: '800', marginTop: 6 },

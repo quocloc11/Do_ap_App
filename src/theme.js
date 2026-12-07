@@ -39,3 +39,18 @@ export var SPACING = {
   lg: 24,
   xl: 32,
 };
+
+// Main tab screens share the same reading width and horizontal gutters.
+export const tabContent = {
+  width: '100%',
+  maxWidth: 740,
+  alignSelf: 'center',
+  paddingHorizontal: 16,
+};
+
+export const tabTitle = {
+  fontSize: 26,
+  fontWeight: '800',
+  color: COLORS.textPrimary,
+  marginBottom: 16,
+};

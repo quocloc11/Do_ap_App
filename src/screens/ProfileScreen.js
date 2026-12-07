@@ -9,7 +9,7 @@ import { logoutUser } from '../redux/slices/authSlice';
 import Card from '../components/Card';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
-import { COLORS, RADIUS } from '../theme';
+import { COLORS, RADIUS, tabContent, tabTitle } from '../theme';
 
 export default function ProfileScreen() {
   var dispatch = useDispatch();
@@ -63,6 +63,7 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+      <View style={tabContent}>
       <Text style={styles.title}>Hồ sơ cá nhân</Text>
 
       {/* Thẻ thông tin User làm to rõ */}
@@ -131,14 +132,15 @@ export default function ProfileScreen() {
       ) : null}
 
       <AppButton title="Đăng xuất tài khoản" variant="outline" onPress={handleLogout} style={styles.logoutBtn} />
+      </View>
     </ScrollView>
   );
 }
 
 var styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  scrollContent: { padding: 20, paddingTop: 56, paddingBottom: 45 },
-  title: { fontSize: 26, fontWeight: '800', color: COLORS.textPrimary, marginBottom: 20 },
+  scrollContent: { paddingTop: 28, paddingBottom: 32 },
+  title: tabTitle,
 
   // Profile Card
   profileCard: { alignItems: 'center', paddingVertical: 30, borderRadius: 16 },

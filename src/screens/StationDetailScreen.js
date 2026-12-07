@@ -1,5 +1,5 @@
 // src/screens/StationDetailScreen.js
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
@@ -26,8 +26,17 @@ export default function StationDetailScreen(props) {
   const query = `?stationId=${encodeURIComponent(stationId)}`;
   const chargers = useApiData(focused ? '/chargers' + query : null);
   const sessions = useApiData(
-    focused && app.token ? '/me/sessions' + query : null, app.token, 0, app.onUnauthorized
+    focused && app.token ? '/me/sessions' + query : null, app.token, 0, app.onUnauthorized, 4000
   );
+  const activeSession = sessions.data?.find(session => ['active', 'charging'].includes(session.status));
+  const activeSessionId = activeSession?.id;
+  const activeChargerLabel = chargers.data?.find(charger => charger.id === activeSession?.chargerId)?.code;
+  const openedSession = useRef(null);
+  useEffect(() => {
+    if (!focused || !activeSessionId || openedSession.current === activeSessionId) return;
+    openedSession.current = activeSessionId;
+    navigation.navigate('SessionMonitor', { sessionId: activeSessionId, chargerLabel: activeChargerLabel });
+  }, [activeChargerLabel, activeSessionId, focused, navigation]);
   var stations = app.stations;
 
   var station = null;
@@ -80,7 +89,8 @@ export default function StationDetailScreen(props) {
         <InfoRow icon="speedometer-outline" label="Cong suat toi da" value={station.maxPowerKw == null ? '—' : station.maxPowerKw + ' kW'} />
         <InfoRow icon="cash-outline" label="Gia dien" value={station.pricePerKwh == null ? 'Chưa cập nhật' : station.pricePerKwh.toLocaleString('vi-VN') + ' đ/kWh'} />
         <InfoRow icon="git-branch-outline" label="Loai dau sac" value={station.connectorType || '—'} />
-        {station.deviceProtocol !== 'v2' && <InfoRow icon="layers-outline" label="Số chỗ theo hệ thống cũ" value={station.availableSlots + ' / ' + station.totalSlots} />}
+        {chargers.data?.length ? <InfoRow icon="layers-outline" label="Trụ sẵn sàng"
+          value={chargers.data.filter(charger => charger.status === 'available' && !charger.offline && !charger.monitoringOnly).length + ' / ' + chargers.data.length} /> : null}
         <InfoRow icon="star-outline" label="Danh gia" value={station.rating == null ? '—' : station.rating + ' / 5'} />
       </Card>
 
@@ -106,15 +116,21 @@ export default function StationDetailScreen(props) {
         <Text style={styles.statusText}>Phiên sạc của tôi</Text>
         {sessions.error ? <Text accessibilityRole="alert">{sessions.error}</Text> : null}
         {!sessions.data && !sessions.error ? <Text>Đang tải phiên sạc…</Text> : null}
-        {sessions.data?.length === 0 ? <Text>Chưa có phiên sạc tại trạm.</Text> : null}
+        {sessions.data?.length === 0 ? <Text>{station.deviceProtocol === 'v2'
+          ? 'Quẹt thẻ đã liên kết tại trụ để bắt đầu. Màn hình sạc sẽ mở khi tìm thấy phiên của bạn.'
+          : 'Trạm chưa bật tạo phiên bằng RFID qua backend.'}</Text> : null}
         {sessions.data?.map(session => (
           <TouchableOpacity
             key={session.id}
             accessibilityRole="button"
             style={{ paddingVertical: 8 }}
-            onPress={() => navigation.navigate('SessionMonitor', { sessionId: session.id })}
+            onPress={() => navigation.navigate('SessionMonitor', {
+              sessionId: session.id,
+              chargerLabel: chargers.data?.find(charger => charger.id === session.chargerId)?.code,
+            })}
           >
-            <Text>Trụ {session.chargerId} · {session.status} · Xem phiên</Text>
+            <Text>{['active', 'charging'].includes(session.status) ? 'Theo dõi phiên sạc'
+              : session.amountDue > 0 ? 'Mở hóa đơn và thanh toán' : 'Xem chi tiết phiên'}</Text>
             <Text>{describeUpdate(session.updatedAt)}</Text>
           </TouchableOpacity>
         ))}

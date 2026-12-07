@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import api, { apiError } from './api';
 
-export function useApiData(path, scope = '', revision = 0, onUnauthorized) {
+export function useApiData(path, scope = '', revision = 0, onUnauthorized, intervalMs = 10000) {
   const [result, setResult] = useState({ path: null, scope: '', data: null, error: '' });
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export function useApiData(path, scope = '', revision = 0, onUnauthorized) {
           error: apiError(error),
         }));
       } finally {
-        if (!controller.signal.aborted) timer = setTimeout(refresh, 10000);
+        if (!controller.signal.aborted) timer = setTimeout(refresh, intervalMs);
       }
     }
     refresh();
@@ -30,7 +30,7 @@ export function useApiData(path, scope = '', revision = 0, onUnauthorized) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [path, scope, revision, onUnauthorized]);
+  }, [path, scope, revision, onUnauthorized, intervalMs]);
 
   return path && result.path === path && result.scope === scope ? result : { data: null, error: '' };
 }

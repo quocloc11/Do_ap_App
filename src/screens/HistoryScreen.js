@@ -12,6 +12,7 @@ const displayEnergy = kwh => kwh > 0 && kwh < 0.001
   : `${kwh.toLocaleString('vi-VN', { maximumFractionDigits: 6 })} kWh`;
 
 function paymentStatus(tx) {
+  if (tx.receivableStatus === 'voided') return 'Đã hủy khoản phải thu';
   if (tx.cost === 0) return 'Không phát sinh phí';
   if (tx.settlementStatus === 'confirmed' && tx.settledVnd >= tx.cost) return 'Đã thanh toán';
   if (tx.settledVnd > 0) return 'Đã thu một phần';

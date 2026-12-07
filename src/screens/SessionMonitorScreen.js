@@ -49,7 +49,7 @@ export default function SessionMonitorScreen({ route, navigation }) {
     ? Math.round(energy * data.pricePerKwh) : null;
   const title = receipt ? 'Hóa đơn phiên sạc' : waiting ? 'Đang chờ trụ bắt đầu' : active ? 'Phiên đang sạc' : 'Phiên sạc';
   const summary = receipt
-    ? receipt.dueVnd > 0 ? 'Chờ thanh toán' : receipt.totalVnd === 0 ? 'Không phát sinh phí' : receipt.paymentStatus === 'paid' ? 'Đã thanh toán' : 'Đã kết thúc'
+    ? receipt.paymentStatus === 'voided' ? 'Đã hủy khoản phải thu' : receipt.dueVnd > 0 ? 'Chờ thanh toán' : receipt.totalVnd === 0 ? 'Không phát sinh phí' : receipt.paymentStatus === 'paid' ? 'Đã thanh toán' : 'Đã kết thúc'
     : stale ? 'Chưa nhận được cập nhật từ trụ' : waiting ? 'Đã xác thực thẻ' : live ? 'Đang nhận số đo từ trụ' : 'Đang theo dõi phiên';
 
   return (
@@ -113,6 +113,9 @@ export default function SessionMonitorScreen({ route, navigation }) {
                   : 'Phiên này không phát sinh điện năng tính phí.'}</Text> : null}
               </View>
             ) : null}
+            {receipt.paymentStatus === 'voided' ? <Text style={styles.notice}>
+              Đã hủy {metric(receipt.voidedVnd, 'đ', 0)} còn phải thu. Bạn không cần thanh toán phần này.
+            </Text> : null}
             {receipt.paidAt && receipt.totalVnd > 0 ? <Text style={styles.label}>Đã xác nhận lúc {new Date(receipt.paidAt).toLocaleString('vi-VN')}</Text> : null}
             {data.payment ? <>
               <Text style={styles.method}>Chuyển khoản ngân hàng · VietQR</Text>

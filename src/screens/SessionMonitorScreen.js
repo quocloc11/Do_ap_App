@@ -71,6 +71,9 @@ export default function SessionMonitorScreen({ route, navigation }) {
           {active && data.overloadTestRequested ? <Text accessibilityRole="alert" style={styles.notice}>
             Quản trị viên đang kiểm thử mô phỏng quá tải. Đang chờ thiết bị xác nhận dừng phiên.
           </Text> : null}
+          {['overcurrent', 'meter_fault'].includes(data.reason) ? <Text accessibilityRole="alert" style={styles.notice}>
+            {data.reason === 'overcurrent' ? 'Phiên đã dừng do quá dòng tại trụ.' : 'Phiên đã dừng do lỗi đọc công tơ tại trụ.'}
+          </Text> : null}
           {data.reason === 'overload_test' ? <Text style={styles.notice}>
             Phiên đã dừng trong bài kiểm thử mô phỏng quá tải từ xa.
           </Text> : null}

@@ -8,7 +8,7 @@ import { useApp } from '../context/AppContext';
 import Card from '../components/Card';
 import { COLORS } from '../theme';
 
-const states = { available: 'Sẵn sàng', charging: 'Đang sạc', maintenance: 'Bảo trì',
+const states = { reserved: 'Đang giữ phiên', available: 'Sẵn sàng', charging: 'Đang sạc', maintenance: 'Bảo trì',
   offline: 'Mất kết nối', faulted: 'Có lỗi', unknown: 'Chưa có dữ liệu' };
 const sessionStates = { active: 'Đã xác thực thẻ', charging: 'Đang sạc', completed: 'Hoàn tất',
   stopped: 'Đã dừng', faulted: 'Dừng do lỗi', interrupted: 'Gián đoạn' };

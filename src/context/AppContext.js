@@ -33,6 +33,7 @@ export function AppProvider({ children }) {
       longitude: station.longitude == null || String(station.longitude).trim() === '' ? null : Number(station.longitude),
       status: (station.status || 'unknown').toLowerCase(),
       pricePerKwh: station.price_per_kwh ?? null,
+      billingScale: station.billingScale ?? 1,
       totalSlots: station.total_slots ?? 0,
       availableSlots: station.available_slots ?? 0,
       connectorType: station.connector_type,

@@ -45,8 +45,11 @@ export default function SessionMonitorScreen({ route, navigation }) {
   const energy = receipt?.energyKwh ?? data?.energyKwh;
   const beforeRounding = receipt?.energyChargeBeforeRoundingVnd;
   const endedAt = receipt?.endedAt ?? data?.endedAt;
-  const estimate = live && Number.isFinite(energy) && Number.isFinite(data.pricePerKwh)
-    ? Math.round(energy * data.pricePerKwh) : null;
+  const billingScale = receipt?.billingScale ?? data?.billingScale ?? 1;
+  const billedEnergy = receipt?.billedEnergyKwh ?? data?.billedEnergyKwh ?? energy;
+  const scaledPowerW = live && Number.isFinite(data.powerW) ? data.powerW * billingScale : null;
+  const estimate = live && Number.isFinite(billedEnergy) && Number.isFinite(data.pricePerKwh)
+    ? Math.round(billedEnergy * data.pricePerKwh) : null;
   const title = receipt ? 'Hóa đơn phiên sạc' : waiting ? 'Đang chờ trụ bắt đầu' : active ? 'Phiên đang sạc' : 'Phiên sạc';
   const summary = receipt
     ? receipt.paymentStatus === 'voided' ? 'Đã hủy khoản phải thu' : receipt.dueVnd > 0 ? 'Chờ thanh toán' : receipt.totalVnd === 0 ? 'Không phát sinh phí' : receipt.paymentStatus === 'paid' ? 'Đã thanh toán' : 'Đã kết thúc'
@@ -82,7 +85,9 @@ export default function SessionMonitorScreen({ route, navigation }) {
             <Text style={styles.heading}>{receipt ? 'Tổng kết phiên' : 'Thông số sạc'}</Text>
             <View style={styles.grid}>
               <Metric label="Thời gian" value={duration} />
-              <Metric label="Điện tiêu thụ" value={energyLabel(energy)} />
+              <Metric label="Điện năng đo" value={energyLabel(energy)} />
+              {billingScale > 1 ? <Metric label="Điện năng tính phí" value={energyLabel(billedEnergy)} /> : null}
+              {billingScale > 1 && live ? <Metric label="Công suất quy đổi" value={metric(Number.isFinite(scaledPowerW) ? scaledPowerW / 1000 : null, 'kW', 3)} /> : null}
               {receipt ? <>
                 <Metric label="Công suất trung bình" value={metric(receipt.averagePowerW, 'W', 3)} />
                 <Metric label="Đơn giá" value={metric(receipt.pricePerKwh, 'đ/kWh', 0)} />
@@ -93,6 +98,9 @@ export default function SessionMonitorScreen({ route, navigation }) {
                 <Metric label="Phí tạm tính" value={metric(estimate, 'đ', 0)} />
               </>}
             </View>
+            {billingScale > 1 ? <Text style={styles.notice}>
+              Hệ số tính phí ×{billingScale.toLocaleString('vi-VN')}. Hóa đơn được thu theo điện năng quy đổi.
+            </Text> : null}
             <Text style={styles.label}>{endedAt
               ? 'Kết thúc lúc ' + new Date(endedAt).toLocaleString('vi-VN')
               : describeUpdate(data.updatedAt)}</Text>
@@ -106,7 +114,7 @@ export default function SessionMonitorScreen({ route, navigation }) {
             </View>
             {Number.isFinite(beforeRounding) ? (
               <View style={styles.calculation}>
-                <Text style={styles.label}>Điện năng × đơn giá</Text>
+                <Text style={styles.label}>{billingScale > 1 ? 'Điện năng quy đổi × đơn giá' : 'Điện năng × đơn giá'}</Text>
                 <Text style={styles.value}>{beforeRounding > 0 && beforeRounding < 0.000001 ? '< 0,000001 đ' : metric(beforeRounding, 'đ', 6)}</Text>
                 {receipt.totalVnd === 0 ? <Text style={styles.label}>{beforeRounding > 0
                   ? 'Tiền điện làm tròn về 0 đồng. Bạn không có khoản cần thanh toán.'

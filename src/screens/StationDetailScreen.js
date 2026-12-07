@@ -76,6 +76,11 @@ export default function StationDetailScreen(props) {
           </View>
         </View>
 
+        {station.billingScale > 1 && <Text style={[styles.item, styles.warning]}>
+          Trạm thu phí theo điện năng quy đổi. Điện năng tính tiền bằng số đo ESP32 nhân {station.billingScale.toLocaleString('vi-VN')}.
+          Kiểm tra đơn giá trước khi quẹt thẻ.
+        </Text>}
+
         <Card style={styles.panel}>
           <Text style={styles.heading}>Trụ sạc tại đây</Text>
           {chargers.error ? <Text accessibilityRole="alert" style={styles.error}>{chargers.error}</Text> : null}

@@ -1,7 +1,7 @@
 // src/screens/HomeScreen.js (Smart Color Marker & Modern Map UI)
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Platform } from 'react-native';
-import MapView, { Marker, Callout } from '../components/StationMap';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput } from 'react-native';
+import StationMap from '../components/StationMap';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { useIsFocused } from '@react-navigation/native';
@@ -13,39 +13,6 @@ var STATUS_CONFIG = {
   maintenance: { text: 'Bảo trì', color: COLORS.warning, bg: '#FFF8E1' },
   offline: { text: 'Ngoại tuyến', color: COLORS.danger, bg: '#FFEBEE' },
 };
-
-// 🌟 Cấu hình màu sắc Marker thông minh theo trạng thái trạm & số cổng trống
-function getMarkerStyling(station) {
-  var isOfflineOrMaint = station.status !== 'active';
-  if (station.deviceProtocol === 'v2' && !isOfflineOrMaint) {
-    return { badgeColor: COLORS.primary, iconName: 'flash', label: 'Xem trụ' };
-  }
-  var available = station.availableSlots || 0;
-  var total = station.totalSlots || 0;
-
-  if (isOfflineOrMaint) {
-    // Bảo trì hoặc ngoại tuyến -> Màu Đỏ/Xám cảnh báo
-    return {
-      badgeColor: COLORS.danger,
-      iconName: 'warning-outline',
-      label: 'Bảo trì',
-    };
-  } else if (available === 0) {
-    // Hoạt động nhưng hết chỗ -> Màu Vàng/Cam
-    return {
-      badgeColor: COLORS.warning,
-      iconName: 'time-outline',
-      label: 'Hết chỗ',
-    };
-  } else {
-    // Hoạt động tốt & còn chỗ -> Màu Xanh chủ đạo
-    return {
-      badgeColor: COLORS.primary,
-      iconName: 'flash',
-      label: `${available}/${total}`,
-    };
-  }
-}
 
 export default function HomeScreen(props) {
   var navigation = props.navigation;
@@ -70,12 +37,12 @@ export default function HomeScreen(props) {
   }, [focused, sessions, token, navigation]);
 
   var [search, setSearch] = useState('');
-  var [viewMode, setViewMode] = useState(Platform.OS === 'web' ? 'list' : 'map');
+  var [viewMode, setViewMode] = useState('map');
 
   var filteredStations = useMemo(
     function () {
       if (!search.trim()) return stations;
-      var q = search.toLowerCase();
+      var q = search.trim().toLowerCase();
       return stations.filter(function (s) {
         return (
           (s.name && s.name.toLowerCase().indexOf(q) !== -1) ||
@@ -86,13 +53,9 @@ export default function HomeScreen(props) {
     [search, stations]
   );
 
-  var initialRegion = {
-    latitude: 10.8231,
-    longitude: 106.6297,
-    latitudeDelta: 0.08,
-    longitudeDelta: 0.08,
-  };
-
+  const mappedStations = filteredStations.filter(station =>
+    Number.isFinite(station.latitude) && Math.abs(station.latitude) <= 90 &&
+    Number.isFinite(station.longitude) && Math.abs(station.longitude) <= 180);
   function toggleViewMode() {
     setViewMode(function (m) {
       return m === 'map' ? 'list' : 'map';
@@ -153,75 +116,23 @@ export default function HomeScreen(props) {
             </TouchableOpacity>
           ) : null}
         </View>
-        {Platform.OS !== 'web' && <TouchableOpacity style={styles.toggleBtn} onPress={toggleViewMode} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.toggleBtn} accessibilityRole="button"
+          accessibilityLabel={viewMode === 'map' ? 'Xem danh sách trạm' : 'Xem bản đồ trạm'}
+          onPress={toggleViewMode} activeOpacity={0.8}>
           <Ionicons name={viewMode === 'map' ? 'list' : 'map-outline'} size={21} color={COLORS.primary} />
-        </TouchableOpacity>}
+        </TouchableOpacity>
       </View>
 
-      {/* Chú thích màu sắc bản đồ (Legend) hỗ trợ người dùng tối đa */}
       {viewMode === 'map' ? (
-        <View style={styles.mapLegendBar}>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: COLORS.success }]} />
-            <Text style={styles.legendText}>Trống chỗ</Text>
+        <View style={styles.mapFrame}>
+          <View style={styles.mapCaption}>
+            <Ionicons name="location-outline" size={16} color={COLORS.primary} />
+            <Text style={styles.stationAddress}>{mappedStations.length} trạm có vị trí{filteredStations.length > mappedStations.length
+              ? ` · ${filteredStations.length - mappedStations.length} trạm chỉ có trong danh sách` : ''}</Text>
           </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: COLORS.warning }]} />
-            <Text style={styles.legendText}>Hết slot</Text>
-          </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: COLORS.danger }]} />
-            <Text style={styles.legendText}>Bảo trì</Text>
-          </View>
+          {mappedStations.length ? <StationMap stations={mappedStations} onStationPress={goToStation} />
+            : <View style={styles.emptyContainer}><Text style={styles.emptyText}>Chưa có trạm phù hợp có tọa độ.</Text></View>}
         </View>
-      ) : null}
-
-      {/* Nội dung chính: Bản đồ Smart Marker hoặc Danh sách */}
-      {viewMode === 'map' ? (
-        <MapView
-          style={styles.map}
-          initialRegion={initialRegion}
-          showsUserLocation={true}
-          showsMyLocationButton={true}
-        >
-          {filteredStations.filter(station => Number.isFinite(station.latitude) && Number.isFinite(station.longitude)).map(function (station) {
-            var markerInfo = getMarkerStyling(station);
-
-            function handleMarkerPress() {
-              goToStation(station.id);
-            }
-
-            return (
-              <Marker
-                key={station.id}
-                coordinate={{ latitude: station.latitude, longitude: station.longitude }}
-                onPress={handleMarkerPress}
-              >
-                {/* 🌟 SMART MARKER ĐA MÀU SẮC TRỰC QUAN */}
-                <View style={[styles.customMarkerContainer, { borderColor: markerInfo.badgeColor }]}>
-                  <View style={[styles.markerIconBg, { backgroundColor: markerInfo.badgeColor }]}>
-                    <Ionicons name={markerInfo.iconName} size={13} color="#fff" />
-                  </View>
-                  <Text style={styles.markerText}>
-                    {station.deviceProtocol !== 'v2' && station.availableSlots !== undefined ? `${station.availableSlots}/${station.totalSlots}` : markerInfo.label}
-                  </Text>
-                </View>
-
-                <Callout onPress={handleMarkerPress} tooltip>
-                  <View style={styles.calloutBox}>
-                    <Text style={styles.calloutTitle}>{station.name}</Text>
-                    <Text style={styles.calloutSub} numberOfLines={1}>{station.address}</Text>
-                    <View style={[styles.calloutFooter, { backgroundColor: station.status === 'active' ? '#E8F5EE' : '#FFEBEE' }]}>
-                      <Text style={[styles.calloutBadgeText, { color: markerInfo.badgeColor }]}>
-                        {station.status === 'active' ? (station.deviceProtocol === 'v2' ? 'Xem trạng thái từng trụ' : `⚡ Còn ${station.availableSlots} cổng trống`) : '🛠️ Đang bảo trì / Tạm ngưng'}
-                      </Text>
-                    </View>
-                  </View>
-                </Callout>
-              </Marker>
-            );
-          })}
-        </MapView>
       ) : (
         <FlatList
           data={filteredStations}
@@ -246,7 +157,7 @@ export default function HomeScreen(props) {
 function StationListItem(props) {
   var station = props.station;
   var onPress = props.onPress;
-  var statusInfo = STATUS_CONFIG[station.status] || STATUS_CONFIG.active;
+  var statusInfo = STATUS_CONFIG[station.status] || { text: 'Chưa xác định', color: COLORS.textSecondary, bg: COLORS.background };
 
   function handlePress() {
     onPress(station.id);
@@ -267,7 +178,7 @@ function StationListItem(props) {
             <Text style={[styles.statusText, { color: statusInfo.color }]}>{statusInfo.text}</Text>
           </View>
           <Text style={styles.slotsText}>
-            {station.deviceProtocol === 'v2' ? 'Xem trụ sạc' : `⚡ ${station.availableSlots}/${station.totalSlots} trống`}
+            {'Xem trụ sạc'}
           </Text>
         </View>
       </View>
@@ -281,6 +192,8 @@ function StationListItem(props) {
 var styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
 
+  mapFrame: { flex: 1, minHeight: 340, margin: 12, marginTop: 0, borderRadius: 18, overflow: 'hidden', backgroundColor: COLORS.surface },
+  mapCaption: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
   // Header
   header: {
     flexDirection: 'row',
@@ -342,91 +255,8 @@ var styles = StyleSheet.create({
     borderColor: '#EFEFEF',
   },
 
-  // Map Legend (Chú thích trực quan ngay trên bản đồ)
-  mapLegendBar: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEEEEE',
-    elevation: 2,
-    zIndex: 5,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: 10,
-  },
-  legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 5,
-  },
-  legendText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-
-  // Map & Custom Marker Style
-  map: { flex: 1 },
-
-  customMarkerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: RADIUS.full,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderWidth: 2,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-  },
-  markerIconBg: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 5,
-  },
-  markerText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-
-  // Callout Popup Style
-  calloutBox: {
-    width: 220,
-    padding: 12,
-    backgroundColor: '#FFFFFF',
-    borderRadius: RADIUS.md,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    marginBottom: 6,
-  },
-  calloutTitle: { fontWeight: '800', fontSize: 14, color: COLORS.textPrimary, marginBottom: 2 },
-  calloutSub: { fontSize: 12, color: COLORS.textSecondary, marginBottom: 8, fontWeight: '500' },
-  calloutFooter: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: RADIUS.sm,
-    alignSelf: 'flex-start',
-  },
-  calloutBadgeText: { fontSize: 11, fontWeight: '700' },
-
   // Station List Item Card
-  listContent: { padding: 20, paddingBottom: 40 },
+  listContent: { width: '100%', maxWidth: 800, alignSelf: 'center', padding: 16, paddingBottom: 36 },
   stationCard: {
     flexDirection: 'row',
     alignItems: 'center',

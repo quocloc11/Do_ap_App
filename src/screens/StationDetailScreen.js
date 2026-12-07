@@ -8,13 +8,13 @@ import { useApp } from '../context/AppContext';
 import Card from '../components/Card';
 import { COLORS } from '../theme';
 
-var STATUS_LABEL = {
-  active: { text: 'Dang hoat dong', color: COLORS.success },
-  Active: { text: 'Dang hoat dong', color: COLORS.success }, // Thêm dòng này để nhận diện chữ hoa từ Firestore
-  maintenance: { text: 'Dang bao tri', color: COLORS.warning },
-  Maintenance: { text: 'Dang bao tri', color: COLORS.warning },
-  offline: { text: 'Ngoai tuyen', color: COLORS.danger },
-};
+const states = { available: 'Sẵn sàng', charging: 'Đang sạc', maintenance: 'Bảo trì',
+  offline: 'Mất kết nối', faulted: 'Có lỗi', unknown: 'Chưa có dữ liệu' };
+const sessionStates = { active: 'Đã xác thực thẻ', charging: 'Đang sạc', completed: 'Hoàn tất',
+  stopped: 'Đã dừng', faulted: 'Dừng do lỗi', interrupted: 'Gián đoạn' };
+const format = (value, unit, digits = 2) => Number.isFinite(value)
+  ? `${value.toLocaleString('vi-VN', { maximumFractionDigits: digits })} ${unit}` : '—';
+const ready = charger => charger.status === 'available' && !charger.offline && !charger.monitoringOnly;
 
 export default function StationDetailScreen(props) {
   var route = props.route;
@@ -55,132 +55,113 @@ export default function StationDetailScreen(props) {
     );
   }
 
-  // Thêm giá trị mặc định (fallback) phòng hờ status không khớp
-  var status = STATUS_LABEL[station.status] || {
-    text: station.status || 'Khong ro',
-    color: COLORS.textSecondary
-  };
-  function goBack() {
-    navigation.goBack();
-  }
+  const items = chargers.data || [];
+  const recent = [...(sessions.data || [])].sort((a, b) =>
+    (b.endedAt || b.updatedAt || '').localeCompare(a.endedAt || a.updatedAt || ''));
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-      <TouchableOpacity style={styles.backBtn} onPress={goBack}>
-        <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
-      </TouchableOpacity>
-
-      <View style={styles.iconHeader}>
-        <View style={styles.iconCircle}>
-          <Ionicons name="flash" size={32} color="#fff" />
-        </View>
-        <Text style={styles.title}>{station.name}</Text>
-        <Text style={styles.address}>{station.address}</Text>
-      </View>
-
-      <Card style={styles.infoCard}>
-        <View style={styles.row}>
-          <View style={[styles.statusDot, { backgroundColor: status.color }]} />
-          <Text style={[styles.statusText, { color: status.color }]}>{status.text}</Text>
-        </View>
-
-        <View style={styles.divider} />
-
-        <InfoRow icon="speedometer-outline" label="Cong suat toi da" value={station.maxPowerKw == null ? '—' : station.maxPowerKw + ' kW'} />
-        <InfoRow icon="cash-outline" label="Gia dien" value={station.pricePerKwh == null ? 'Chưa cập nhật' : station.pricePerKwh.toLocaleString('vi-VN') + ' đ/kWh'} />
-        <InfoRow icon="git-branch-outline" label="Loai dau sac" value={station.connectorType || '—'} />
-        {chargers.data?.length ? <InfoRow icon="layers-outline" label="Trụ sẵn sàng"
-          value={chargers.data.filter(charger => charger.status === 'available' && !charger.offline && !charger.monitoringOnly).length + ' / ' + chargers.data.length} /> : null}
-        <InfoRow icon="star-outline" label="Danh gia" value={station.rating == null ? '—' : station.rating + ' / 5'} />
-      </Card>
-
-      <Card style={styles.infoCard}>
-        <Text style={styles.statusText}>Trụ sạc {chargers.data ? `(${chargers.data.length})` : ''}</Text>
-        <Text>{describeUpdate(station.updatedAt)}</Text>
-        {app.stationsError ? <Text accessibilityRole="alert">{app.stationsError}</Text> : null}
-        {chargers.error ? <Text accessibilityRole="alert">{chargers.error}</Text> : null}
-        {!chargers.data && !chargers.error ? <Text>Đang tải trụ sạc…</Text> : null}
-        {chargers.data?.length === 0 ? <Text>Chưa có trụ đăng ký.</Text> : null}
-        {chargers.data?.map(charger => (
-          <View key={charger.id} style={{ marginTop: 10 }}>
-            <Text>Trụ {charger.code || charger.id} · {charger.offline ? 'Mất kết nối thiết bị' : charger.status}</Text>
-            <Text>Relay {charger.relayClosed == null ? 'chưa rõ' : charger.relayClosed ? 'đóng' : 'ngắt'}</Text>
-            {charger.source === 'device' && !charger.offline ? <Text>{charger.voltage ?? '—'} V · {charger.current ?? '—'} A · {charger.temperature ?? '—'} °C</Text> : null}
-            <Text>{charger.source === 'device' ? 'Dữ liệu thiết bị' : 'Chưa có dữ liệu đo từ thiết bị'}</Text>
-            <Text>{describeUpdate(charger.updatedAt)}</Text>
+      <View style={styles.content}>
+        <TouchableOpacity style={styles.back} accessibilityRole="button" onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={18} color={COLORS.primary} />
+          <Text style={styles.backText}>Trạm sạc</Text>
+        </TouchableOpacity>
+        <View style={styles.hero}>
+          <Ionicons name="flash-outline" size={28} color="#8de6bc" />
+          <Text style={styles.title}>{station.name || 'Trạm sạc'}</Text>
+          {station.address ? <Text style={styles.address}>{station.address}</Text> : null}
+          <View style={styles.metrics}>
+            <HeroMetric label="Đơn giá" value={format(station.pricePerKwh, '₫/kWh', 0)} />
+            <HeroMetric label="Trụ sẵn sàng" value={chargers.data ? `${items.filter(ready).length} / ${items.length}` : '—'} />
           </View>
-        ))}
-      </Card>
+        </View>
 
-      <Card style={styles.infoCard}>
-        <Text style={styles.statusText}>Phiên sạc của tôi</Text>
-        {sessions.error ? <Text accessibilityRole="alert">{sessions.error}</Text> : null}
-        {!sessions.data && !sessions.error ? <Text>Đang tải phiên sạc…</Text> : null}
-        {sessions.data?.length === 0 ? <Text>{station.deviceProtocol === 'v2'
-          ? 'Quẹt thẻ đã liên kết tại trụ để bắt đầu. Màn hình sạc sẽ mở khi tìm thấy phiên của bạn.'
-          : 'Trạm chưa bật tạo phiên bằng RFID qua backend.'}</Text> : null}
-        {sessions.data?.map(session => (
-          <TouchableOpacity
-            key={session.id}
-            accessibilityRole="button"
-            style={{ paddingVertical: 8 }}
-            onPress={() => navigation.navigate('SessionMonitor', {
-              sessionId: session.id,
-              chargerLabel: chargers.data?.find(charger => charger.id === session.chargerId)?.code,
-            })}
-          >
-            <Text>{['active', 'charging'].includes(session.status) ? 'Theo dõi phiên sạc'
-              : session.amountDue > 0 ? 'Mở hóa đơn và thanh toán' : 'Xem chi tiết phiên'}</Text>
-            <Text>{describeUpdate(session.updatedAt)}</Text>
-          </TouchableOpacity>
-        ))}
-      </Card>
+        <Card style={styles.panel}>
+          <Text style={styles.heading}>Trụ sạc tại đây</Text>
+          {chargers.error ? <Text accessibilityRole="alert" style={styles.error}>{chargers.error}</Text> : null}
+          {!chargers.data && !chargers.error ? <Text style={styles.muted}>Đang tải trụ sạc…</Text> : null}
+          {chargers.data?.length === 0 ? <Text style={styles.muted}>Chưa có trụ đăng ký.</Text> : null}
+          {items.map(charger => {
+            const state = charger.offline ? 'offline' : charger.status;
+            const hasReading = charger.source === 'device' && !charger.offline;
+            return <View key={charger.id} style={styles.item}>
+              <View style={styles.itemHeader}>
+                <View style={styles.itemTitle}>
+                  <Ionicons name="flash" size={18} color={COLORS.primary} />
+                  <Text style={styles.strong}>{charger.code || charger.id}</Text>
+                </View>
+                <Text style={[styles.badge, (state === 'faulted' || state === 'offline') && styles.warning]}>
+                  {charger.monitoringOnly && state === 'available' ? 'Đang giám sát' : states[state] || 'Chưa xác định'}
+                </Text>
+              </View>
+              {hasReading ? <View style={styles.metrics}>
+                <Reading label="Điện áp" value={format(charger.voltage, 'V', 3)} />
+                <Reading label="Dòng điện" value={format(charger.current, 'A', 4)} />
+                <Reading label="Công suất" value={format(charger.powerW, 'W', 3)} />
+              </View> : null}
+              {charger.lastSeenAt ? <Text style={styles.muted}>{describeUpdate(charger.lastSeenAt)}</Text> : null}
+            </View>;
+          })}
+        </Card>
 
-      <Text style={styles.note}>
-        {station.deviceProtocol === 'v2'
-          ? 'Quẹt thẻ RFID tại trụ để bắt đầu. Theo dõi trong Phiên sạc của tôi.'
-          : 'Trạm đang giám sát thiết bị. Hãy thao tác trực tiếp trên trụ.'}
-      </Text>
+        <Card style={styles.panel}>
+          <Text style={styles.heading}>Phiên sạc của tôi</Text>
+          {sessions.error ? <Text accessibilityRole="alert" style={styles.error}>{sessions.error}</Text> : null}
+          {!sessions.data && !sessions.error ? <Text style={styles.muted}>Đang tải phiên sạc…</Text> : null}
+          {sessions.data?.length === 0 ? <Text style={styles.muted}>{station.deviceProtocol === 'v2'
+            ? 'Quẹt thẻ đã liên kết tại trụ để bắt đầu.' : 'Trạm chưa bật phiên sạc qua RFID.'}</Text> : null}
+          {recent.map(session => {
+            const title = items.find(charger => charger.id === session.chargerId)?.code;
+            return <TouchableOpacity key={session.id} accessibilityRole="button" style={[styles.item, styles.session]}
+              onPress={() => navigation.navigate('SessionMonitor', { sessionId: session.id, chargerLabel: title })}>
+              <Ionicons name={session.amountDue > 0 ? 'wallet-outline' : 'receipt-outline'} size={21} color={COLORS.primary} />
+              <View style={styles.sessionInfo}>
+                <Text style={styles.strong}>{session.amountDue > 0 ? 'Chờ thanh toán' : sessionStates[session.status] || 'Chi tiết phiên'}</Text>
+                <Text style={styles.muted}>{title ? title + ' · ' : ''}{session.endedAt
+                  ? new Date(session.endedAt).toLocaleString('vi-VN') : describeUpdate(session.updatedAt)}</Text>
+              </View>
+              {Number.isFinite(session.cost) ? <Text style={styles.strong}>{format(session.cost, '₫', 0)}</Text> : null}
+              <Ionicons name="chevron-forward" size={16} color={COLORS.textSecondary} />
+            </TouchableOpacity>;
+          })}
+        </Card>
+      </View>
     </ScrollView>
   );
 }
 
-function InfoRow(props) {
-  return (
-    <View style={styles.infoRow}>
-      <Ionicons name={props.icon} size={18} color={COLORS.primary} style={styles.infoIcon} />
-      <Text style={styles.infoLabel}>{props.label}</Text>
-      <Text style={styles.infoValue}>{props.value}</Text>
-    </View>
-  );
+function HeroMetric({ label, value }) {
+  return <View style={styles.heroMetric}><Text style={styles.address}>{label}</Text><Text style={styles.heroValue}>{value}</Text></View>;
 }
 
-var styles = StyleSheet.create({
+function Reading({ label, value }) {
+  return <View style={styles.reading}><Text style={styles.muted}>{label}</Text><Text style={styles.strong}>{value}</Text></View>;
+}
+
+const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  scrollContent: { padding: 20 },
+  scrollContent: { padding: 16, paddingTop: 26, paddingBottom: 42 },
+  content: { width: '100%', maxWidth: 740, alignSelf: 'center', gap: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  backBtn: { width: 40, height: 40, marginBottom: 8 },
-  iconHeader: { alignItems: 'center', marginTop: 8 },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  title: { fontSize: 18, fontWeight: '800', color: COLORS.textPrimary, textAlign: 'center' },
-  address: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4, textAlign: 'center' },
-  infoCard: { marginTop: 16 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: 8 },
-  statusText: { fontWeight: '700', fontSize: 14 },
-  divider: { height: 1, backgroundColor: COLORS.border, marginVertical: 12 },
-  infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
-  infoIcon: { width: 26 },
-  infoLabel: { flex: 1, fontSize: 13, color: COLORS.textSecondary },
-  infoValue: { fontSize: 13, fontWeight: '700', color: COLORS.textPrimary },
-  actionWrap: { marginTop: 24 },
-  note: { fontSize: 12, color: COLORS.textSecondary, marginTop: 16, lineHeight: 18 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, alignSelf: 'flex-start', paddingRight: 10 },
+  backText: { fontWeight: '700', color: COLORS.primary },
+  hero: { backgroundColor: COLORS.primaryDark, borderRadius: 24, padding: 22, gap: 9 },
+  title: { fontSize: 29, fontWeight: '800', color: '#fff' },
+  address: { color: '#d0e7de', fontSize: 13 },
+  heroMetric: { flex: 1, borderRadius: 12, backgroundColor: '#ffffff16', padding: 11, gap: 4 },
+  heroValue: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  metrics: { flexDirection: 'row', gap: 8 },
+  panel: { gap: 11 },
+  heading: { fontWeight: '800', color: COLORS.textPrimary, fontSize: 20 },
+  item: { padding: 11, borderRadius: 13, borderWidth: 1, borderColor: COLORS.border, gap: 9 },
+  itemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  itemTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  strong: { fontWeight: '700', color: COLORS.textPrimary },
+  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: '#e6f2ee', color: COLORS.primaryDark, fontSize: 12 },
+  warning: { backgroundColor: '#f9e8e9', color: '#862939' },
+  muted: { fontSize: 12, color: COLORS.textSecondary },
+  reading: { flex: 1, gap: 4, padding: 6, borderRadius: 8, backgroundColor: COLORS.background },
+  error: { color: COLORS.danger },
+  session: { flexDirection: 'row', alignItems: 'center' },
+  sessionInfo: { flex: 1, gap: 4 },
 });

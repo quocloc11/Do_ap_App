@@ -6,7 +6,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { describeUpdate, useApiData } from '../services/useApiData';
 import { useApp } from '../context/AppContext';
 import Card from '../components/Card';
-import { COLORS } from '../theme';
+import { COLORS, simulatedVoltage } from '../theme';
 
 const states = { available: 'Sẵn sàng', charging: 'Đang sạc', maintenance: 'Bảo trì',
   offline: 'Mất kết nối', faulted: 'Có lỗi', unknown: 'Chưa có dữ liệu' };
@@ -100,7 +100,8 @@ export default function StationDetailScreen(props) {
                 </Text>
               </View>
               {hasReading ? <View style={styles.metrics}>
-                <Reading label="Điện áp" value={format(charger.voltage, 'V', 3)} />
+                <Reading label="Điện áp đo" value={format(charger.voltage, 'V', 3)} />
+                {station.billingScale > 1 ? <Reading label="Điện áp mô phỏng" value={format(simulatedVoltage(charger.voltage), 'V', 1)} /> : null}
                 <Reading label="Dòng điện" value={format(charger.current, 'A', 4)} />
                 <Reading label="Công suất" value={format(charger.powerW, 'W', 3)} />
               </View> : null}
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
   address: { color: '#d0e7de', fontSize: 13 },
   heroMetric: { flex: 1, borderRadius: 12, backgroundColor: '#ffffff16', padding: 11, gap: 4 },
   heroValue: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  metrics: { flexDirection: 'row', gap: 8 },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   panel: { gap: 11 },
   heading: { fontWeight: '800', color: COLORS.textPrimary, fontSize: 20 },
   item: { padding: 11, borderRadius: 13, borderWidth: 1, borderColor: COLORS.border, gap: 9 },
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: '#e6f2ee', color: COLORS.primaryDark, fontSize: 12 },
   warning: { backgroundColor: '#f9e8e9', color: '#862939' },
   muted: { fontSize: 12, color: COLORS.textSecondary },
-  reading: { flex: 1, gap: 4, padding: 6, borderRadius: 8, backgroundColor: COLORS.background },
+  reading: { flexGrow: 1, flexBasis: '42%', gap: 4, padding: 6, borderRadius: 8, backgroundColor: COLORS.background },
   error: { color: COLORS.danger },
   session: { flexDirection: 'row', alignItems: 'center' },
   sessionInfo: { flex: 1, gap: 4 },

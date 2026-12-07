@@ -21,6 +21,7 @@ export function AppProvider({ children }) {
   );
   const user = account || signedInUser;
   const history = (transactions || []).filter(transaction => transaction.type === 'charging');
+  const topUpHistory = (transactions || []).filter(transaction => transaction.type === 'topup');
 
   useEffect(() => {
     if (!stationData) return;
@@ -179,6 +180,8 @@ export function AppProvider({ children }) {
     stations,
     stationsError,
     history,
+    topUpHistory,
+    transactionsLoaded: transactions !== null,
     historyError,
     chargingSession: chargingSession?.owner === token ? chargingSession : null,
     startChargingSession: startChargingSession,

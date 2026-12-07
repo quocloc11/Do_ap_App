@@ -7,6 +7,17 @@ import Card from '../components/Card';
 import AppButton from '../components/AppButton';
 import { COLORS, RADIUS, SHADOW } from '../theme';
 
+const displayEnergy = kwh => kwh > 0 && kwh < 0.001
+  ? `${(kwh * 1000000).toLocaleString('vi-VN', { maximumFractionDigits: 6 })} mWh`
+  : `${kwh.toLocaleString('vi-VN', { maximumFractionDigits: 6 })} kWh`;
+
+function paymentStatus(tx) {
+  if (tx.cost === 0) return 'Không phát sinh phí';
+  if (tx.settlementStatus === 'confirmed' && tx.settledVnd >= tx.cost) return 'Đã thanh toán';
+  if (tx.settledVnd > 0) return 'Đã thu một phần';
+  return 'Chưa xác nhận thu tiền';
+}
+
 export default function HistoryScreen({ navigation }) {
   var app = useApp();
   var history = app.history;
@@ -39,17 +50,18 @@ export default function HistoryScreen({ navigation }) {
         </View>
         <View style={styles.txInfo}>
           <Text style={styles.txName} numberOfLines={1}>
-            {tx.stationName}
+            {app.stations.find(station => station.id === tx.stationId)?.name || tx.stationName || 'Trạm chưa xác định'}
           </Text>
           <Text style={styles.txDate}>
-            {dateObj.toLocaleDateString('vi-VN')} - {dateObj.toLocaleTimeString('vi-VN')}
+            {tx.date ? dateObj.toLocaleString('vi-VN') : 'Chưa có thời điểm'}
           </Text>
           <Text style={styles.txMeta}>
-            {tx.energyKwh} kWh - {tx.durationMin} phut
+            {displayEnergy(tx.energyKwh)} · {tx.durationMin} phút
           </Text>
         </View>
         <View style={styles.txRight}>
           <Text style={styles.txCost}>{tx.cost.toLocaleString('vi-VN')}d</Text>
+          <Text style={styles.txMeta}>{paymentStatus(tx)}</Text>
           <Ionicons name="chevron-forward" size={16} color={COLORS.textSecondary} />
         </View>
       </TouchableOpacity>
@@ -62,7 +74,7 @@ export default function HistoryScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Lich su sac</Text>
+      <Text style={styles.title}>Lịch sử sạc</Text>
 
       <FlatList
         ListHeaderComponent={app.historyError ? <Text accessibilityRole="alert">{app.historyError}</Text> : null}
@@ -73,7 +85,8 @@ export default function HistoryScreen({ navigation }) {
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
             <Ionicons name="document-text-outline" size={40} color={COLORS.textSecondary} />
-            <Text style={styles.emptyText}>Chua co lich su sac nao</Text>
+            <Text style={styles.emptyText}>{!app.transactionsLoaded && !app.historyError ? 'Đang tải phiên sạc…'
+              : app.historyError ? 'Chưa tải được lịch sử.' : 'Chưa có phiên sạc.'}</Text>
           </View>
         }
       />
@@ -84,25 +97,25 @@ export default function HistoryScreen({ navigation }) {
             {selected ? (
               <View>
                 <View style={styles.modalHeader}>
-                  <Text style={styles.modalTitle}>Hoa don sac</Text>
+                  <Text style={styles.modalTitle}>Hóa đơn sạc</Text>
                   <TouchableOpacity onPress={closeDetail}>
                     <Ionicons name="close" size={24} color={COLORS.textPrimary} />
                   </TouchableOpacity>
                 </View>
 
                 <Card style={styles.invoiceCard}>
-                  <InvoiceRow label="Ma giao dich" value={selected.id} />
-                  <InvoiceRow label="Tram sac" value={selected.stationName} />
-                  <InvoiceRow label="Thoi gian" value={new Date(selected.date).toLocaleString('vi-VN')} />
-                  <InvoiceRow label="The RFID" value={selected.cardId} />
+                  <InvoiceRow label="Mã giao dịch" value={selected.id} />
+                  <InvoiceRow label="Trạm sạc" value={selected.stationName} />
+                  <InvoiceRow label="Thời gian" value={new Date(selected.date).toLocaleString('vi-VN')} />
+                  <InvoiceRow label="Thẻ RFID" value={selected.cardId} />
                   <View style={styles.divider} />
-                  <InvoiceRow label="Dien nang tieu thu" value={selected.energyKwh + ' kWh'} />
-                  <InvoiceRow label="Thoi gian sac" value={selected.durationMin + ' phut'} />
+                  <InvoiceRow label="Điện năng tiêu thụ" value={displayEnergy(selected.energyKwh)} />
+                  <InvoiceRow label="Thời gian sạc" value={selected.durationMin + ' phut'} />
                   <View style={styles.divider} />
-                  <InvoiceRow label="Tong tien" value={selected.cost.toLocaleString('vi-VN') + 'd'} highlight />
+                  <InvoiceRow label="Tổng tiền" value={selected.cost.toLocaleString('vi-VN') + 'd'} highlight />
                 </Card>
 
-                <AppButton title="Dong" onPress={closeDetail} style={styles.closeBtn} />
+                <AppButton title="Đóng" onPress={closeDetail} style={styles.closeBtn} />
               </View>
             ) : null}
           </View>

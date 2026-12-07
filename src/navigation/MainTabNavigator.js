@@ -45,10 +45,10 @@ export default function MainTabNavigator() {
         };
       }}
     >
-      <Tab.Screen name="HomeTab" component={HomeScreen} options={{ tabBarLabel: 'Tram sac' }} />
-      <Tab.Screen name="WalletTab" component={WalletScreen} options={{ tabBarLabel: 'Vi tien' }} />
-      <Tab.Screen name="HistoryTab" component={HistoryScreen} options={{ tabBarLabel: 'Lich su' }} />
-      <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ tabBarLabel: 'Ho so' }} />
+      <Tab.Screen name="HomeTab" component={HomeScreen} options={{ tabBarLabel: 'Trạm sạc' }} />
+      <Tab.Screen name="WalletTab" component={WalletScreen} options={{ tabBarLabel: 'Ví' }} />
+      <Tab.Screen name="HistoryTab" component={HistoryScreen} options={{ tabBarLabel: 'Lịch sử' }} />
+      <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ tabBarLabel: 'Hồ sơ' }} />
     </Tab.Navigator>
   );
 }

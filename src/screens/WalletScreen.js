@@ -19,7 +19,7 @@ export default function WalletScreen() {
   var app = useApp();
   var user = app.user;
   var topUp = app.topUp;
-  var history = app.history;
+  const { topUpHistory } = app;
 
   var amountState = useState('');
   var amount = amountState[0];
@@ -34,7 +34,8 @@ export default function WalletScreen() {
   var setLoading = loadingState[1];
 
   const [topUpRequest, setTopUpRequest] = useState(null);
-  var recentTx = history.slice(0, 3);
+  const confirmation = topUpHistory.find(tx => tx.id === topUpRequest?.transactionId);
+  const paymentConfirmed = confirmation?.status === 'success';
 
   function handleTopUp() {
     var digitsOnly = amount.replace(/[^0-9]/g, '');
@@ -70,16 +71,16 @@ export default function WalletScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-      <Text style={styles.title}>Vi cua toi</Text>
+      <Text style={styles.title}>Ví của tôi</Text>
 
       <Card style={styles.balanceCard}>
-        <Text style={styles.balanceLabel}>So du hien tai</Text>
-        <Text style={styles.balanceValue}>{((user && user.wallet_balance) || 0).toLocaleString('vi-VN')}d</Text>
+        <Text style={styles.balanceLabel}>Số dư khả dụng</Text>
+        <Text style={styles.balanceValue}>{Number.isFinite(user?.wallet_balance) ? user.wallet_balance.toLocaleString('vi-VN') + ' ₫' : '—'}</Text>
       </Card>
 
       {user?.topUpEnabled === true ? (
         <>
-          <Text style={styles.sectionTitle}>Nap tien nhanh</Text>
+          <Text style={styles.sectionTitle}>Nạp tiền nhanh</Text>
           <View style={styles.quickRow}>
             {QUICK_AMOUNTS.map(function (amt) {
               return (
@@ -91,7 +92,7 @@ export default function WalletScreen() {
           </View>
 
           <AppInput
-            label="So tien muon nap"
+            label="Số tiền muốn nạp"
             value={amount}
             onChangeText={setAmount}
             placeholder="VD: 100000"
@@ -99,7 +100,7 @@ export default function WalletScreen() {
             icon="cash-outline"
           />
 
-          <Text style={styles.sectionTitle}>Phuong thuc thanh toan</Text>
+          <Text style={styles.sectionTitle}>Phương thức thanh toán</Text>
           <View style={styles.methodList}>
             {user?.topUpBankOnly ? <Text>Chuyển khoản bằng VietQR</Text> : PAYMENT_METHODS.map(function (m) {
               var isActive = method === m.id;
@@ -120,9 +121,9 @@ export default function WalletScreen() {
             })}
           </View>
 
-          <AppButton title="Nap tien vao vi" onPress={handleTopUp} loading={loading} />
+          <AppButton title="Tạo mã nạp ví" onPress={handleTopUp} loading={loading} />
 
-          {topUpRequest ? (
+          {topUpRequest && !paymentConfirmed ? (
             <Card style={{ marginTop: 16 }}>
               <Text>Quét mã và giữ nguyên nội dung chuyển khoản</Text>
               <Image
@@ -140,25 +141,27 @@ export default function WalletScreen() {
         <Text>Nạp ví hiện chưa khả dụng.</Text>
       ) : null}
 
+      {paymentConfirmed ? <Card style={{ marginTop: 16 }}>
+        <Text accessibilityRole="alert" style={{ color: COLORS.primary, fontWeight: '700' }}>
+          Đã xác nhận nạp {topUpRequest.amount.toLocaleString('vi-VN')} ₫
+        </Text>
+      </Card> : null}
+      <Text style={styles.sectionTitle}>Lịch sử nạp ví</Text>
       {app.historyError ? <Text accessibilityRole="alert">{app.historyError}</Text> : null}
-      <Text style={styles.sectionTitle}>Giao dich gan day</Text>
+      {!app.transactionsLoaded && !app.historyError ? <Text>Đang tải giao dịch…</Text> : null}
+      {app.transactionsLoaded && !topUpHistory.length ? <Text style={styles.txDate}>Chưa có giao dịch nạp ví.</Text> : null}
       <View style={styles.txList}>
-        {recentTx.map(function (tx) {
-          return (
-            <View key={tx.id} style={styles.txRow}>
-              <View style={styles.txIconWrap}>
-                <Ionicons name="flash-outline" size={16} color={COLORS.primary} />
-              </View>
-              <View style={styles.txInfo}>
-                <Text style={styles.txName} numberOfLines={1}>
-                  {tx.stationName}
-                </Text>
-                <Text style={styles.txDate}>{new Date(tx.date).toLocaleDateString('vi-VN')}</Text>
-              </View>
-              <Text style={styles.txCost}>-{tx.cost.toLocaleString('vi-VN')}d</Text>
+        {topUpHistory.map(tx => (
+          <View key={tx.id} style={styles.txRow}>
+            <View style={styles.txIconWrap}><Ionicons name="wallet-outline" size={16} color={COLORS.primary} /></View>
+            <View style={styles.txInfo}>
+              <Text style={styles.txName}>{tx.status === 'success' ? 'Đã xác nhận'
+                : tx.status === 'pending' ? 'Chờ đối soát' : tx.status === 'failed' ? 'Thất bại' : 'Chưa xác định'}</Text>
+              <Text style={styles.txDate}>{tx.date ? new Date(tx.date).toLocaleString('vi-VN') : 'Chưa có thời điểm'}</Text>
             </View>
-          );
-        })}
+            <Text style={styles.txCost}>{tx.status === 'success' ? '+' : ''}{tx.cost.toLocaleString('vi-VN')} ₫</Text>
+          </View>
+        ))}
       </View>
     </ScrollView>
   );

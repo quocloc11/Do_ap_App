@@ -45,7 +45,7 @@ export default function WalletScreen() {
     }
     setLoading(true);
     setTopUpRequest(null);
-    topUp(value, method === 'momo' ? 'momo' : 'bank_qr')
+    topUp(value, !user?.topUpBankOnly && method === 'momo' ? 'momo' : 'bank_qr')
       .then(request => {
         setTopUpRequest(request);
         setAmount('');
@@ -101,7 +101,7 @@ export default function WalletScreen() {
 
           <Text style={styles.sectionTitle}>Phuong thuc thanh toan</Text>
           <View style={styles.methodList}>
-            {PAYMENT_METHODS.map(function (m) {
+            {user?.topUpBankOnly ? <Text>Chuyển khoản bằng VietQR</Text> : PAYMENT_METHODS.map(function (m) {
               var isActive = method === m.id;
               var rowStyle = [styles.methodRow];
               if (isActive) rowStyle.push(styles.methodRowActive);

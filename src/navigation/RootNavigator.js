@@ -20,7 +20,7 @@ export default function RootNavigator() {
   if (!isLoggedIn) {
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen navigationKey="signedOut" name="Login" component={LoginScreen} />
         <Stack.Screen name="Register" component={RegisterScreen} />
       </Stack.Navigator>
     );
@@ -28,7 +28,7 @@ export default function RootNavigator() {
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="MainTabs" component={MainTabNavigator} />
+      <Stack.Screen navigationKey="signedIn" name="MainTabs" component={MainTabNavigator} />
       <Stack.Screen name="StationDetail" component={StationDetailScreen} />
       <Stack.Screen name="RFID" component={RFIDScreen} />
       <Stack.Screen name="Charging" component={ChargingScreen} />

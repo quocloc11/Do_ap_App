@@ -1,9 +1,9 @@
 import { apiError } from '../services/api';
 // src/screens/ProfileScreen.js (Giao diện đã được làm to rõ, hiện đại)
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useApp } from '../context/AppContext';
 import { logoutUser } from '../redux/slices/authSlice';
 import Card from '../components/Card';
@@ -12,7 +12,10 @@ import AppInput from '../components/AppInput';
 import { COLORS, RADIUS, tabContent, tabTitle } from '../theme';
 
 export default function ProfileScreen() {
-  var dispatch = useDispatch();
+  const dispatch = useDispatch();
+  const { signingOut, logoutError } = useSelector(state => state.auth);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [cardNotice, setCardNotice] = useState('');
 
   const { user, linkRfidCard } = useApp();
 
@@ -29,6 +32,7 @@ export default function ProfileScreen() {
 
   function handleAddCard() {
     setError('');
+    setCardNotice('');
     if (!newCardId) {
       setError('Vui lòng nhập mã thẻ RFID');
       return;
@@ -40,23 +44,10 @@ export default function ProfileScreen() {
         setNewCardId('');
         setNewVehicleName('');
         setShowAddForm(false);
-        Alert.alert('Thành công', 'Đã liên kết thẻ RFID mới!');
+        setCardNotice('Đã liên kết thẻ RFID mới.');
       })
       .catch(error => setError(apiError(error)))
       .finally(() => setLoading(false));
-  }
-
-  function handleLogout() {
-    Alert.alert('Đăng xuất', 'Bạn có chắc muốn đăng xuất?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Đăng xuất',
-        style: 'destructive',
-        onPress: () => {
-          dispatch(logoutUser());
-        }
-      },
-    ]);
   }
 
   var rfidCards = (user && (user.rfid_cards || user.rfidCards)) || [];
@@ -83,6 +74,8 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
 
+      {cardNotice ? <Text accessibilityLiveRegion="polite" style={styles.cardNotice}>{cardNotice}</Text> : null}
+
       {rfidCards.length === 0 ? (
         <Card style={styles.emptyCard}>
           <Ionicons name="card-outline" size={36} color={COLORS.textSecondary} style={{ marginBottom: 8 }} />
@@ -99,7 +92,9 @@ export default function ProfileScreen() {
                 <Text style={styles.rfidCode}>{card.card_id || card.cardId}</Text>
                 <Text style={styles.rfidVehicle}>{card.vehicle_name || card.vehicleName}</Text>
               </View>
-              {card.isDefault ? (
+              {card.locked === true ? (
+                <View style={styles.defaultBadge}><Text style={styles.lockedLabel}>Đã khóa</Text></View>
+              ) : card.isDefault ? (
                 <View style={styles.defaultBadge}>
                   <Text style={styles.defaultBadgeText}>Mặc định</Text>
                 </View>
@@ -116,7 +111,7 @@ export default function ProfileScreen() {
             label="Mã thẻ RFID"
             value={newCardId}
             onChangeText={setNewCardId}
-            placeholder="VD: RFID-A1B2C3"
+            placeholder="VD: C39E0A38"
             icon="card-outline"
           />
           <AppInput
@@ -131,7 +126,19 @@ export default function ProfileScreen() {
         </Card>
       ) : null}
 
-      <AppButton title="Đăng xuất tài khoản" variant="outline" onPress={handleLogout} style={styles.logoutBtn} />
+      <AppButton title="Đăng xuất tài khoản" variant="outline" onPress={() => setConfirmLogout(true)} style={styles.logoutBtn} />
+      <Modal visible={confirmLogout} transparent animationType="fade"
+        onRequestClose={() => { if (!signingOut) setConfirmLogout(false); }}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard} accessibilityViewIsModal>
+            <Text accessibilityRole="header" style={styles.formTitle}>Đăng xuất?</Text>
+            <Text style={styles.modalText}>Bạn sẽ cần đăng nhập lại để xem ví và phiên sạc.</Text>
+            {logoutError ? <Text accessibilityRole="alert" style={styles.error}>{logoutError}</Text> : null}
+            <AppButton title="Đăng xuất" variant="danger" loading={signingOut} onPress={() => dispatch(logoutUser())} />
+            <AppButton title="Hủy" variant="ghost" disabled={signingOut} onPress={() => setConfirmLogout(false)} />
+          </View>
+        </View>
+      </Modal>
       </View>
     </ScrollView>
   );
@@ -141,6 +148,11 @@ var styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   scrollContent: { paddingTop: 28, paddingBottom: 32 },
   title: tabTitle,
+  lockedLabel: { color: COLORS.danger, fontSize: 12, fontWeight: '600' },
+  cardNotice: { color: COLORS.success, marginBottom: 12 },
+  modalOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: 'rgba(15,23,42,0.55)' },
+  modalCard: { width: '100%', maxWidth: 400, borderRadius: RADIUS.md, padding: 20, gap: 8, backgroundColor: '#fff' },
+  modalText: { marginBottom: 8, color: COLORS.textSecondary },
 
   // Profile Card
   profileCard: { alignItems: 'center', paddingVertical: 30, borderRadius: 16 },

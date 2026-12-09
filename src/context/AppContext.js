@@ -14,10 +14,10 @@ export function AppProvider({ children }) {
   const stations = useSelector(state => state.station.stations);
   const [accountRevision, setAccountRevision] = useState(0);
   const onUnauthorized = useCallback(() => dispatch(logoutUser()), [dispatch]);
-  const { data: stationData, error: stationsError } = useApiData('/stations');
-  const { data: account } = useApiData(token ? '/me' : null, token, accountRevision, onUnauthorized);
+  const { data: stationData, error: stationsError } = useApiData('/stations', '', 0, undefined, 60000);
+  const { data: account } = useApiData(token ? '/me' : null, token, accountRevision, onUnauthorized, 30000);
   const { data: transactions, error: historyError } = useApiData(
-    token ? '/me/transactions' : null, token, accountRevision, onUnauthorized
+    token ? '/me/transactions' : null, token, accountRevision, onUnauthorized, 30000
   );
   const user = account || signedInUser;
   const history = (transactions || []).filter(transaction => transaction.type === 'charging');

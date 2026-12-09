@@ -10,12 +10,16 @@ export const checkAuthStatus = createAsyncThunk(
     try {
       const token = await AsyncStorage.getItem('user_token');
       if (token) {
-        const { data: { data: user } } = await api.get('/me');
+        const { data: { data: user } } = await api.get('/me', { headers: { Authorization: `Bearer ${token}` } });
         return { token, user };
       }
-      return thunkAPI.rejectWithValue('Chưa đăng nhập');
+      return null;
     } catch (error) {
-      return thunkAPI.rejectWithValue('Lỗi khôi phục phiên đăng nhập');
+      if (error.response?.status === 401) {
+        await AsyncStorage.removeItem('user_token');
+        return null;
+      }
+      return thunkAPI.rejectWithValue(apiError(error));
     }
   }
 );
@@ -50,13 +54,13 @@ export const logoutUser = createAsyncThunk(
   'auth/logoutUser',
   async (_, thunkAPI) => {
     try {
-      await AsyncStorage.removeItem('user_token');
-      await AsyncStorage.removeItem('user_data');
+      await AsyncStorage.multiRemove(['user_token', 'user_data']);
       return true;
     } catch (error) {
-      return thunkAPI.rejectWithValue('Lỗi đăng xuất');
+      return thunkAPI.rejectWithValue('Không thể xóa phiên trên thiết bị. Vui lòng thử lại.');
     }
-  }
+  },
+  { condition: (_, { getState }) => !getState().auth.signingOut }
 );
 export const registerUser = createAsyncThunk(
   'auth/registerUser',
@@ -74,7 +78,10 @@ const initialState = {
   isLoggedIn: false,
   user: null,
   token: null,
-  isLoading: false, // Trạng thái đang kiểm tra token lúc mở app
+  signingOut: false,
+  logoutError: null,
+  restoreError: null,
+  isLoading: true, // Trạng thái đang kiểm tra token lúc mở app
   loading: false,  // Trạng thái khi bấm nút login
   error: null,
 };
@@ -98,15 +105,17 @@ const authSlice = createSlice({
       // Check Auth Status (Khi mở app)
       .addCase(checkAuthStatus.pending, (state) => {
         state.isLoading = true;
+        state.restoreError = null;
       })
       .addCase(checkAuthStatus.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.isLoggedIn = true;
-        state.token = action.payload.token;
-        state.user = action.payload.user;
+        state.isLoggedIn = Boolean(action.payload);
+        state.token = action.payload?.token ?? null;
+        state.user = action.payload?.user ?? null;
       })
-      .addCase(checkAuthStatus.rejected, (state) => {
+      .addCase(checkAuthStatus.rejected, (state, action) => {
         state.isLoading = false;
+        state.restoreError = action.payload || 'Không thể kiểm tra phiên đăng nhập.';
         state.isLoggedIn = false;
         state.user = null;
         state.token = null;
@@ -129,10 +138,14 @@ const authSlice = createSlice({
       })
 
       // Logout
-      .addCase(logoutUser.fulfilled, (state) => {
-        state.isLoggedIn = false;
-        state.user = null;
-        state.token = null;
+      .addCase(logoutUser.pending, (state) => {
+        state.signingOut = true;
+        state.logoutError = null;
+      })
+      .addCase(logoutUser.fulfilled, () => ({ ...initialState, isLoading: false }))
+      .addCase(logoutUser.rejected, (state, action) => {
+        state.signingOut = false;
+        state.logoutError = action.payload;
       })
 
       .addCase(registerUser.pending, (state) => {

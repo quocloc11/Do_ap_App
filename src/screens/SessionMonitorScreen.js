@@ -50,8 +50,8 @@ export default function SessionMonitorScreen({ route, navigation }) {
   const scaledPowerW = live && Number.isFinite(data.powerW) ? data.powerW * billingScale : null;
   const estimate = live && Number.isFinite(billedEnergy) && Number.isFinite(data.pricePerKwh)
     ? Math.round(billedEnergy * data.pricePerKwh) : null;
-  const title = receipt ? 'Hóa đơn phiên sạc' : waiting ? 'Đang chờ trụ bắt đầu' : active ? 'Phiên đang sạc' : 'Phiên sạc';
-  const summary = receipt
+  const title = data?.reason === 'admin_interrupted_close' ? 'Phiên sạc gián đoạn' : receipt ? 'Hóa đơn phiên sạc' : waiting ? 'Đang chờ trụ bắt đầu' : active ? 'Phiên đang sạc' : 'Phiên sạc';
+  const summary = data?.reason === 'admin_interrupted_close' ? 'Đã đối soát, không thu phí' : receipt
     ? receipt.paymentStatus === 'voided' ? 'Đã hủy khoản phải thu' : receipt.dueVnd > 0 ? 'Chờ thanh toán' : receipt.totalVnd === 0 ? 'Không phát sinh phí' : receipt.paymentStatus === 'paid' ? 'Đã thanh toán' : 'Đã kết thúc'
     : stale ? 'Chưa nhận được cập nhật từ trụ' : waiting ? 'Đã xác thực thẻ' : live ? 'Đang nhận số đo từ trụ' : 'Đang theo dõi phiên';
 

@@ -40,7 +40,9 @@ export default function AppInput(props) {
           placeholderTextColor={COLORS.textSecondary}
           secureTextEntry={hidden}
           keyboardType={keyboardType}
-          autoCapitalize="none"
+          autoCapitalize={props.autoCapitalize || "none"}
+          maxLength={props.maxLength}
+          editable={props.editable}
         />
         {secureTextEntry ? (
           <TouchableOpacity onPress={toggleHidden}>

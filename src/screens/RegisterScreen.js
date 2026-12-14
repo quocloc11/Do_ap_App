@@ -31,7 +31,7 @@ export default function RegisterScreen(props) {
     }
 
     // Gọi Redux Thunk đăng ký tài khoản qua Backend Node.js
-    dispatch(registerUser({ fullName, email, phone, password }))
+    dispatch(registerUser({ full_name: fullName.trim(), email, phone, password }))
       .unwrap()
       .then(() => {
         Toast.show({

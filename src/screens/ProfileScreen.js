@@ -1,7 +1,7 @@
-import { apiError } from '../services/api';
+import api, { apiError } from '../services/api';
 // src/screens/ProfileScreen.js (Giao diện đã được làm to rõ, hiện đại)
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useDispatch, useSelector } from 'react-redux';
 import { useApp } from '../context/AppContext';
@@ -15,39 +15,25 @@ export default function ProfileScreen() {
   const dispatch = useDispatch();
   const { signingOut, logoutError } = useSelector(state => state.auth);
   const [confirmLogout, setConfirmLogout] = useState(false);
-  const [cardNotice, setCardNotice] = useState('');
+  const { user, token, refreshAccount } = useApp();
+  const [editingName, setEditingName] = useState(false);
+  const [name, setName] = useState('');
+  const [profileError, setProfileError] = useState('');
+  const [savingName, setSavingName] = useState(false);
 
-  const { user, linkRfidCard } = useApp();
-
-  var [showAddForm, setShowAddForm] = useState(false);
-  var [newCardId, setNewCardId] = useState('');
-  var [newVehicleName, setNewVehicleName] = useState('');
-  var [error, setError] = useState('');
-  var [loading, setLoading] = useState(false);
-
-  function toggleAddForm() {
-    setShowAddForm(!showAddForm);
-    setError('');
-  }
-
-  function handleAddCard() {
-    setError('');
-    setCardNotice('');
-    if (!newCardId) {
-      setError('Vui lòng nhập mã thẻ RFID');
-      return;
+  async function saveName() {
+    if (!name.trim() || savingName) return;
+    setSavingName(true);
+    setProfileError('');
+    try {
+      await api.patch('/me', { full_name: name.trim() }, { headers: { Authorization: `Bearer ${token}` } });
+      refreshAccount();
+      setEditingName(false);
+    } catch (error) {
+      setProfileError(apiError(error));
+    } finally {
+      setSavingName(false);
     }
-    setLoading(true);
-
-    linkRfidCard(newCardId, newVehicleName)
-      .then(() => {
-        setNewCardId('');
-        setNewVehicleName('');
-        setShowAddForm(false);
-        setCardNotice('Đã liên kết thẻ RFID mới.');
-      })
-      .catch(error => setError(apiError(error)))
-      .finally(() => setLoading(false));
   }
 
   var rfidCards = (user && (user.rfid_cards || user.rfidCards)) || [];
@@ -65,16 +51,23 @@ export default function ProfileScreen() {
         <Text style={styles.userName}>{user ? (user.full_name || user.fullName) : 'Chưa cập nhật'}</Text>
         <Text style={styles.userEmail}>{user ? user.email : 'email@example.com'}</Text>
         <Text style={styles.userPhone}>{user ? user.phone : '09xxxxxxxx'}</Text>
+        <AppButton title="Sửa họ và tên" variant="ghost" onPress={() => {
+          setName(user?.full_name || user?.fullName || '');
+          setProfileError('');
+          setEditingName(true);
+        }} />
+        {editingName && <View style={{ width: '100%', gap: 8 }}>
+          <AppInput label="Họ và tên" autoCapitalize="words" value={name} onChangeText={setName} maxLength={100} editable={!savingName} />
+          {profileError ? <Text accessibilityRole="alert" style={styles.error}>{profileError}</Text> : null}
+          <AppButton title="Lưu họ và tên" loading={savingName} disabled={!name.trim()} onPress={saveName} />
+          <AppButton title="Hủy" variant="ghost" disabled={savingName} onPress={() => setEditingName(false)} />
+        </View>}
       </Card>
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Thẻ RFID đã liên kết</Text>
-        <TouchableOpacity onPress={toggleAddForm} style={styles.addIconBtn}>
-          <Ionicons name={showAddForm ? 'close-circle' : 'add-circle'} size={28} color={COLORS.primary} />
-        </TouchableOpacity>
       </View>
-
-      {cardNotice ? <Text accessibilityLiveRegion="polite" style={styles.cardNotice}>{cardNotice}</Text> : null}
+      <Text style={styles.emptyText}>Đăng ký hoặc thay thẻ tại trạm với nhân viên vận hành.</Text>
 
       {rfidCards.length === 0 ? (
         <Card style={styles.emptyCard}>
@@ -103,28 +96,6 @@ export default function ProfileScreen() {
           );
         })
       )}
-
-      {showAddForm ? (
-        <Card style={styles.addForm}>
-          <Text style={styles.formTitle}>Thêm thẻ RFID mới</Text>
-          <AppInput
-            label="Mã thẻ RFID"
-            value={newCardId}
-            onChangeText={setNewCardId}
-            placeholder="VD: C39E0A38"
-            icon="card-outline"
-          />
-          <AppInput
-            label="Tên xe (tùy chọn)"
-            value={newVehicleName}
-            onChangeText={setNewVehicleName}
-            placeholder="VD: Xe máy điện VinFast"
-            icon="bicycle-outline"
-          />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <AppButton title="Xác nhận liên kết" onPress={handleAddCard} loading={loading} />
-        </Card>
-      ) : null}
 
       <AppButton title="Đăng xuất tài khoản" variant="outline" onPress={() => setConfirmLogout(true)} style={styles.logoutBtn} />
       <Modal visible={confirmLogout} transparent animationType="fade"

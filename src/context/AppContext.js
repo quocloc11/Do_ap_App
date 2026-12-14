@@ -49,11 +49,6 @@ export function AppProvider({ children }) {
     return response.data;
   }
 
-  async function linkRfidCard(rfidUid, vehicleName) {
-    await api.post('/me/rfid', { rfidUid, vehicleName });
-    setAccountRevision(value => value + 1);
-  }
-
   // ---------- CHARGING SESSION (real-time simulation) ----------
   var chargingSessionState = useState(null);
   var chargingSession = chargingSessionState[0];
@@ -177,7 +172,7 @@ export function AppProvider({ children }) {
     token,
     onUnauthorized,
     topUp,
-    linkRfidCard,
+    refreshAccount: () => setAccountRevision(value => value + 1),
     stations,
     stationsError,
     history,

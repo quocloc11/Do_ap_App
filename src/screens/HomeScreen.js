@@ -74,7 +74,7 @@ export default function HomeScreen(props) {
     return <StationListItem station={itemInfo.item} onPress={goToStation} />;
   }
 
-  var userName = user ? (user.full_name || user.fullName) : 'Thành viên';
+  var userName = user ? (user.full_name || user.fullName || user.email || 'Thành viên') : 'Thành viên';
   var walletBalance = user ? (user.wallet_balance || user.walletBalance || 0) : 0;
 
   return (

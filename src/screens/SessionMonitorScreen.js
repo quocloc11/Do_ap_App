@@ -1,5 +1,6 @@
-import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import api, { apiError } from '../services/api';
+import { Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
 import AppButton from '../components/AppButton';
@@ -31,10 +32,31 @@ function Metric({ label, value }) {
 
 export default function SessionMonitorScreen({ route, navigation }) {
   const { sessionId, chargerLabel } = route.params;
-  const { token, onUnauthorized } = useApp();
+  const { token, onUnauthorized, user } = useApp();
   const focused = useIsFocused();
   const path = focused && token ? `/me/sessions/${encodeURIComponent(sessionId)}` : null;
   const { data, error } = useApiData(path, token, 0, onUnauthorized, 3000);
+  const [openingMomo, setOpeningMomo] = useState(false);
+  const [momoError, setMomoError] = useState('');
+  const [momoUrl, setMomoUrl] = useState('');
+
+  async function openMomo() {
+    setOpeningMomo(true);
+    setMomoError('');
+    try {
+      if (momoUrl) {
+        await Linking.openURL(momoUrl);
+      } else {
+        const response = await api.post(`/payment/momo/sessions/${encodeURIComponent(sessionId)}`);
+        setMomoUrl(response.data.payUrl);
+      }
+    } catch (error) {
+      setMomoError(apiError(error));
+    } finally {
+      setOpeningMomo(false);
+    }
+  }
+
   const receipt = data?.receipt;
   const active = ['active', 'charging'].includes(data?.status);
   const waiting = data?.status === 'active';
@@ -130,7 +152,10 @@ export default function SessionMonitorScreen({ route, navigation }) {
               <Text style={styles.method}>Chuyển khoản ngân hàng · VietQR</Text>
               <Image source={{ uri: data.payment.qrUrl }} accessibilityLabel="Mã VietQR thanh toán phiên sạc" style={styles.qr} />
               <Text selectable style={styles.label}>Nội dung chuyển khoản {data.payment.code}</Text>
-            </> : receipt.dueVnd > 0 ? <Text style={styles.label}>Phiên chưa có mã QR thanh toán.</Text> : null}
+            </> : receipt.dueVnd > 0 && !user?.momoEnabled ? <Text style={styles.label}>Phiên chưa có mã QR thanh toán.</Text> : null}
+            {user?.momoEnabled && receipt.dueVnd >= 1000 ? <AppButton title={momoUrl ? 'Mở trang thanh toán MoMo' : 'Tạo yêu cầu thanh toán MoMo'}
+              onPress={openMomo} loading={openingMomo} /> : null}
+            {momoError ? <Text accessibilityRole="alert" style={styles.error}>{momoError}</Text> : null}
           </View> : null}
         </> : null}
       </View>

@@ -1,6 +1,7 @@
 // src/screens/HomeScreen.js (Smart Color Marker & Modern Map UI)
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput } from 'react-native';
+import { profileName } from '../services/profileName';
 import StationMap from '../components/StationMap';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
@@ -74,7 +75,8 @@ export default function HomeScreen(props) {
     return <StationListItem station={itemInfo.item} onPress={goToStation} />;
   }
 
-  var userName = user ? (user.full_name || user.fullName || user.email || 'Thành viên') : 'Thành viên';
+  const name = profileName(user);
+  const userName = name || user?.email || 'Thành viên';
   var walletBalance = user ? (user.wallet_balance || user.walletBalance || 0) : 0;
 
   return (
@@ -90,6 +92,9 @@ export default function HomeScreen(props) {
         <View style={styles.userInfo}>
           <Text style={styles.greeting}>Xin chào, 👋</Text>
           <Text style={styles.userName} numberOfLines={1}>{userName}</Text>
+          {user && !name ? <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('ProfileTab')}>
+            <Text>Cập nhật họ và tên</Text>
+          </TouchableOpacity> : null}
         </View>
         <TouchableOpacity style={styles.walletPill} onPress={goToWallet} activeOpacity={0.8}>
           <View style={styles.walletIconWrap}>

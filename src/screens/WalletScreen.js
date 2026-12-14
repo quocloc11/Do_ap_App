@@ -1,7 +1,7 @@
 import { apiError } from '../services/api';
 // src/screens/WalletScreen.js
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Image, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import Card from '../components/Card';
@@ -11,8 +11,8 @@ import { COLORS, RADIUS, tabContent, tabTitle } from '../theme';
 
 var QUICK_AMOUNTS = [50000, 100000, 200000, 500000];
 var PAYMENT_METHODS = [
-  { id: 'momo', label: 'Vi MoMo', icon: 'wallet-outline' },
-  { id: 'bank', label: 'The ngan hang', icon: 'card-outline' },
+  { id: 'momo', label: 'Ví MoMo', icon: 'wallet-outline' },
+  { id: 'bank', label: 'Chuyển khoản VietQR', icon: 'card-outline' },
 ];
 
 export default function WalletScreen() {
@@ -25,7 +25,7 @@ export default function WalletScreen() {
   var amount = amountState[0];
   var setAmount = amountState[1];
 
-  var methodState = useState('momo');
+  var methodState = useState('bank');
   var method = methodState[0];
   var setMethod = methodState[1];
 
@@ -37,6 +37,8 @@ export default function WalletScreen() {
   const confirmation = topUpHistory.find(tx => tx.id === topUpRequest?.transactionId);
   const paymentConfirmed = confirmation?.status === 'success';
 
+  const selectedMethod = user?.topUpMomoOnly ? 'momo' : user?.topUpBankOnly ? 'bank' : method;
+
   function handleTopUp() {
     var digitsOnly = amount.replace(/[^0-9]/g, '');
     var value = parseInt(digitsOnly, 10);
@@ -46,7 +48,7 @@ export default function WalletScreen() {
     }
     setLoading(true);
     setTopUpRequest(null);
-    topUp(value, !user?.topUpBankOnly && method === 'momo' ? 'momo' : 'bank_qr')
+    topUp(value, selectedMethod === 'momo' ? 'momo' : 'bank_qr')
       .then(request => {
         setTopUpRequest(request);
         setAmount('');
@@ -103,8 +105,8 @@ export default function WalletScreen() {
 
           <Text style={styles.sectionTitle}>Phương thức thanh toán</Text>
           <View style={styles.methodList}>
-            {user?.topUpBankOnly ? <Text>Chuyển khoản bằng VietQR</Text> : PAYMENT_METHODS.map(function (m) {
-              var isActive = method === m.id;
+            {user?.topUpBankOnly ? <Text>Chuyển khoản bằng VietQR</Text> : user?.topUpMomoOnly ? <Text>Ví MoMo</Text> : PAYMENT_METHODS.map(function (m) {
+              var isActive = selectedMethod === m.id;
               var rowStyle = [styles.methodRow];
               if (isActive) rowStyle.push(styles.methodRowActive);
               var textStyle = [styles.methodText];
@@ -122,10 +124,13 @@ export default function WalletScreen() {
             })}
           </View>
 
-          <AppButton title="Tạo mã nạp ví" onPress={handleTopUp} loading={loading} />
+          <AppButton title="Tạo yêu cầu nạp ví" onPress={handleTopUp} loading={loading} />
 
           {topUpRequest && !paymentConfirmed ? (
             <Card style={{ marginTop: 16 }}>
+              {topUpRequest.payUrl ? <AppButton title="Mở trang thanh toán MoMo" onPress={() =>
+                Linking.openURL(topUpRequest.payUrl).catch(() => Alert.alert('Không mở được trang thanh toán.'))} />
+                : topUpRequest.qrCodeUrl ? <>
               <Text>Quét mã và giữ nguyên nội dung chuyển khoản</Text>
               <Image
                 accessibilityLabel="Mã QR nạp ví"
@@ -133,6 +138,7 @@ export default function WalletScreen() {
                 style={{ width: 220, height: 220, alignSelf: 'center' }}
               />
               <Text selectable>{topUpRequest.transferContent}</Text>
+              </> : <Text>Yêu cầu nạp ví trong môi trường thử nghiệm.</Text>}
               <Text>{topUpRequest.amount.toLocaleString('vi-VN')} đ</Text>
               <Text>Số dư cập nhật sau khi hệ thống xác nhận giao dịch.</Text>
             </Card>

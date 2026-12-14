@@ -1,3 +1,4 @@
+import { profileName } from '../services/profileName';
 import api, { apiError } from '../services/api';
 // src/screens/ProfileScreen.js (Giao diện đã được làm to rõ, hiện đại)
 import React, { useState } from 'react';
@@ -48,11 +49,11 @@ export default function ProfileScreen() {
         <View style={styles.avatarCircle}>
           <Ionicons name="person" size={40} color="#fff" />
         </View>
-        <Text style={styles.userName}>{user ? (user.full_name || user.fullName) : 'Chưa cập nhật'}</Text>
+        <Text style={styles.userName}>{profileName(user) || 'Chưa cập nhật họ và tên'}</Text>
         <Text style={styles.userEmail}>{user ? user.email : 'email@example.com'}</Text>
         <Text style={styles.userPhone}>{user ? user.phone : '09xxxxxxxx'}</Text>
         <AppButton title="Sửa họ và tên" variant="ghost" onPress={() => {
-          setName(user?.full_name || user?.fullName || '');
+          setName(profileName(user));
           setProfileError('');
           setEditingName(true);
         }} />

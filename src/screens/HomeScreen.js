@@ -85,7 +85,7 @@ export default function HomeScreen(props) {
       {stationsError ? <Text accessibilityRole="alert">{stationsError}</Text> : null}
       {currentSession && <TouchableOpacity accessibilityRole="button" style={{ padding: 12, backgroundColor: '#e0f0ff' }}
         onPress={() => navigation.navigate('SessionMonitor', { sessionId: currentSession.id })}>
-        <Text>{currentSession.amountDue > 0 ? 'Có phiên cần thanh toán · Xem hóa đơn'
+        <Text>{currentSession.amountDue > 0 ? 'Có khoản từ phiên cũ · Xem chi tiết'
           : currentSession.receipt ? 'Xem hóa đơn phiên gần nhất' : 'Đang có phiên sạc · Xem số đo'}</Text>
       </TouchableOpacity>}
       <View style={styles.header}>

@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
-import api, { apiError } from '../services/api';
-import { Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
 import AppButton from '../components/AppButton';
@@ -32,31 +31,10 @@ function Metric({ label, value }) {
 
 export default function SessionMonitorScreen({ route, navigation }) {
   const { sessionId, chargerLabel } = route.params;
-  const { token, onUnauthorized, user } = useApp();
+  const { token, onUnauthorized } = useApp();
   const focused = useIsFocused();
   const path = focused && token ? `/me/sessions/${encodeURIComponent(sessionId)}` : null;
   const { data, error } = useApiData(path, token, 0, onUnauthorized, 3000);
-  const [openingMomo, setOpeningMomo] = useState(false);
-  const [momoError, setMomoError] = useState('');
-  const [momoUrl, setMomoUrl] = useState('');
-
-  async function openMomo() {
-    setOpeningMomo(true);
-    setMomoError('');
-    try {
-      if (momoUrl) {
-        await Linking.openURL(momoUrl);
-      } else {
-        const response = await api.post(`/payment/momo/sessions/${encodeURIComponent(sessionId)}`);
-        setMomoUrl(response.data.payUrl);
-      }
-    } catch (error) {
-      setMomoError(apiError(error));
-    } finally {
-      setOpeningMomo(false);
-    }
-  }
-
   const receipt = data?.receipt;
   const active = ['active', 'charging'].includes(data?.status);
   const waiting = data?.status === 'active';
@@ -73,8 +51,9 @@ export default function SessionMonitorScreen({ route, navigation }) {
   const estimate = live && Number.isFinite(billedEnergy) && Number.isFinite(data.pricePerKwh)
     ? Math.round(billedEnergy * data.pricePerKwh) : null;
   const title = data?.reason === 'admin_interrupted_close' ? 'Phiên sạc gián đoạn' : receipt ? 'Hóa đơn phiên sạc' : waiting ? 'Đang chờ trụ bắt đầu' : active ? 'Phiên đang sạc' : 'Phiên sạc';
-  const summary = data?.reason === 'admin_interrupted_close' ? 'Đã đối soát, không thu phí' : receipt
-    ? receipt.paymentStatus === 'voided' ? 'Đã hủy khoản phải thu' : receipt.dueVnd > 0 ? 'Chờ thanh toán' : receipt.totalVnd === 0 ? 'Không phát sinh phí' : receipt.paymentStatus === 'paid' ? 'Đã thanh toán' : 'Đã kết thúc'
+  const summary = data?.reason === 'wallet_limit' ? 'Đã dừng theo ngân sách ví'
+    : data?.reason === 'admin_interrupted_close' ? 'Đã đối soát phiên gián đoạn' : receipt
+    ? receipt.paymentStatus === 'voided' ? 'Điều chỉnh lịch sử' : receipt.dueVnd > 0 ? 'Khoản từ phiên cũ' : receipt.totalVnd === 0 ? 'Không phát sinh phí' : receipt.paymentStatus === 'paid' ? 'Đã thanh toán' : 'Đã kết thúc'
     : stale ? 'Chưa nhận được cập nhật từ trụ' : waiting ? 'Đã xác thực thẻ' : live ? 'Đang nhận số đo từ trụ' : 'Đang theo dõi phiên';
 
   return (
@@ -118,6 +97,7 @@ export default function SessionMonitorScreen({ route, navigation }) {
                 {billingScale > 1 ? <Metric label="Điện áp mô phỏng" value={metric(live ? data.simulatedVoltage : null, 'V', 1)} /> : null}
                 <Metric label="Dòng điện" value={metric(live ? data.current : null, 'A', 4)} />
                 <Metric label="Mức pin" value="Chưa có dữ liệu từ xe" />
+                {data.walletLimitVnd != null && <Metric label="Ngân sách phiên" value={metric(data.walletLimitVnd, 'đ', 0)} />}
                 <Metric label="Phí tạm tính" value={metric(estimate, 'đ', 0)} />
               </>}
             </View>
@@ -144,18 +124,11 @@ export default function SessionMonitorScreen({ route, navigation }) {
                   : 'Phiên này không phát sinh điện năng tính phí.'}</Text> : null}
               </View>
             ) : null}
-            {receipt.paymentStatus === 'voided' ? <Text style={styles.notice}>
-              Đã hủy {metric(receipt.voidedVnd, 'đ', 0)} còn phải thu. Bạn không cần thanh toán phần này.
+            {receipt.paidAt && receipt.totalVnd > 0 ? <Text style={styles.label}>
+              {receipt.walletLimitVnd != null ? 'Đã tự động trừ ví' : 'Đã xác nhận'} lúc {new Date(receipt.paidAt).toLocaleString('vi-VN')}
             </Text> : null}
-            {receipt.paidAt && receipt.totalVnd > 0 ? <Text style={styles.label}>Đã xác nhận lúc {new Date(receipt.paidAt).toLocaleString('vi-VN')}</Text> : null}
-            {data.payment ? <>
-              <Text style={styles.method}>Chuyển khoản ngân hàng · VietQR</Text>
-              <Image source={{ uri: data.payment.qrUrl }} accessibilityLabel="Mã VietQR thanh toán phiên sạc" style={styles.qr} />
-              <Text selectable style={styles.label}>Nội dung chuyển khoản {data.payment.code}</Text>
-            </> : receipt.dueVnd > 0 && !user?.momoEnabled ? <Text style={styles.label}>Phiên chưa có mã QR thanh toán.</Text> : null}
-            {user?.momoEnabled && receipt.dueVnd >= 1000 ? <AppButton title={momoUrl ? 'Mở trang thanh toán MoMo' : 'Tạo yêu cầu thanh toán MoMo'}
-              onPress={openMomo} loading={openingMomo} /> : null}
-            {momoError ? <Text accessibilityRole="alert" style={styles.error}>{momoError}</Text> : null}
+            {receipt.measuredCost > receipt.totalVnd ? <Text style={styles.label}>Phí được giới hạn theo số dư ví của phiên.</Text> : null}
+            {receipt.dueVnd > 0 ? <Text style={styles.label}>Khoản phát sinh từ phiên cũ. Liên hệ hỗ trợ để đối soát.</Text> : null}
           </View> : null}
         </> : null}
       </View>
@@ -175,11 +148,9 @@ const styles = StyleSheet.create({
   heading: { color: COLORS.textPrimary, fontSize: 18, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   metric: { flexBasis: '47%', flexGrow: 1, padding: 10, borderRadius: RADIUS.md, backgroundColor: COLORS.background },
+  notice: { backgroundColor: '#fff3dc', color: '#704a13', borderRadius: RADIUS.md, padding: 12 },
   label: { color: COLORS.textSecondary, fontSize: 13 },
   value: { color: COLORS.textPrimary, fontSize: 16, fontWeight: '700', marginTop: 4 },
-  method: { color: COLORS.primaryDark, fontSize: 15, fontWeight: '700' },
   calculation: { padding: 12, gap: 4, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md },
-  qr: { width: 220, height: 220, alignSelf: 'center', backgroundColor: '#fff' },
-  notice: { backgroundColor: '#fff3dc', color: '#704a13', borderRadius: RADIUS.md, padding: 12 },
   error: { color: COLORS.danger },
 });

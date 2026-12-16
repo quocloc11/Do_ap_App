@@ -27,6 +27,9 @@
         }
       }
     },
+    "plugins": [
+      ["expo-location", { "locationWhenInUsePermission": "Cho phép EV Charge dùng vị trí để tính khoảng cách và chỉ đường đến trạm sạc." }]
+    ],
     "web": {
       "bundler": "metro"
     },

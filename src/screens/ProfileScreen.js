@@ -68,7 +68,7 @@ export default function ProfileScreen() {
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Thẻ RFID đã liên kết</Text>
       </View>
-      <Text style={styles.emptyText}>Đăng ký hoặc thay thẻ tại trạm với nhân viên vận hành.</Text>
+      <Text style={styles.emptyText}>Liên hệ quầy dịch vụ để nhận hoặc thay thẻ RFID. Mang thẻ đến quầy nếu bạn đã có thẻ.</Text>
 
       {rfidCards.length === 0 ? (
         <Card style={styles.emptyCard}>

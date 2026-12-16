@@ -79,6 +79,7 @@ export default function WalletScreen() {
       <Card style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>Số dư khả dụng</Text>
         <Text style={styles.balanceValue}>{Number.isFinite(user?.wallet_balance) ? user.wallet_balance.toLocaleString('vi-VN') + ' ₫' : '—'}</Text>
+        <Text>Số dư tối thiểu để bắt đầu sạc {(user?.minimumChargingBalanceVnd ?? 10000).toLocaleString('vi-VN')} ₫.</Text>
       </Card>
 
       {user?.topUpEnabled === true ? (

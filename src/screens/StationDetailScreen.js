@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
 import { describeUpdate, useApiData } from '../services/useApiData';
 import { useApp } from '../context/AppContext';
+import StationDirections from '../components/StationDirections';
 import Card from '../components/Card';
 import { COLORS } from '../theme';
 
@@ -76,6 +77,12 @@ export default function StationDetailScreen(props) {
           </View>
         </View>
 
+        <Card style={styles.panel}>
+          <Text style={styles.heading}>Vị trí và chỉ đường</Text>
+          <StationDirections key={station.id} station={station} />
+        </Card>
+        <Text style={styles.item}>Cần ít nhất {(app.user?.minimumChargingBalanceVnd ?? 10000).toLocaleString('vi-VN')} ₫ trong ví để bắt đầu. Phí sạc tự động trừ khi phiên kết thúc.</Text>
+
         {station.billingScale > 1 && <Text style={[styles.item, styles.warning]}>
           Trạm thu phí theo điện năng quy đổi. Điện năng tính tiền bằng số đo ESP32 nhân {station.billingScale.toLocaleString('vi-VN')}.
           Kiểm tra đơn giá trước khi quẹt thẻ.
@@ -122,7 +129,7 @@ export default function StationDetailScreen(props) {
               onPress={() => navigation.navigate('SessionMonitor', { sessionId: session.id, chargerLabel: title })}>
               <Ionicons name={session.amountDue > 0 ? 'wallet-outline' : 'receipt-outline'} size={21} color={COLORS.primary} />
               <View style={styles.sessionInfo}>
-                <Text style={styles.strong}>{session.amountDue > 0 ? 'Chờ thanh toán' : sessionStates[session.status] || 'Chi tiết phiên'}</Text>
+                <Text style={styles.strong}>{session.amountDue > 0 ? 'Khoản từ phiên cũ' : sessionStates[session.status] || 'Chi tiết phiên'}</Text>
                 <Text style={styles.muted}>{title ? title + ' · ' : ''}{session.endedAt
                   ? new Date(session.endedAt).toLocaleString('vi-VN') : describeUpdate(session.updatedAt)}</Text>
               </View>

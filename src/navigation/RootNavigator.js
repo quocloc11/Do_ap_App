@@ -6,6 +6,7 @@ import { useSelector } from 'react-redux'; // 1. Import useSelector từ react-r
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import MainTabNavigator from './MainTabNavigator';
+import ChargerInstallationScreen from '../screens/ChargerInstallationScreen';
 import StationDetailScreen from '../screens/StationDetailScreen';
 import RFIDScreen from '../screens/RFIDScreen';
 import ChargingScreen from '../screens/ChargingScreen';
@@ -29,6 +30,7 @@ export default function RootNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen navigationKey="signedIn" name="MainTabs" component={MainTabNavigator} />
+      <Stack.Screen name="ChargerInstallation" component={ChargerInstallationScreen} />
       <Stack.Screen name="StationDetail" component={StationDetailScreen} />
       <Stack.Screen name="RFID" component={RFIDScreen} />
       <Stack.Screen name="Charging" component={ChargingScreen} />

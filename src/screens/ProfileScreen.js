@@ -12,7 +12,7 @@ import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import { COLORS, RADIUS, tabContent, tabTitle } from '../theme';
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }) {
   const dispatch = useDispatch();
   const { signingOut, logoutError } = useSelector(state => state.auth);
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -43,6 +43,7 @@ export default function ProfileScreen() {
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       <View style={tabContent}>
       <Text style={styles.title}>Hồ sơ cá nhân</Text>
+      <AppButton title="Đăng ký lắp trụ" variant="outline" onPress={() => navigation.navigate('ChargerInstallation')} />
 
       {/* Thẻ thông tin User làm to rõ */}
       <Card style={styles.profileCard}>

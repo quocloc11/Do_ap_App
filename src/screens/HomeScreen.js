@@ -1,8 +1,9 @@
 // src/screens/HomeScreen.js (Smart Color Marker & Modern Map UI)
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput } from 'react-native';
 import { profileName } from '../services/profileName';
 import StationMap from '../components/StationMap';
+import { distanceKm, formatKm, hasCoordinates, useStationNavigation } from '../services/stationNavigation';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { useIsFocused } from '@react-navigation/native';
@@ -22,20 +23,10 @@ export default function HomeScreen(props) {
   const focused = useIsFocused();
   const { data: sessions } = useApiData(focused && token ? '/me/sessions' : null, token, 0, onUnauthorized);
   const currentSession = sessions?.find(item => ['active', 'charging'].includes(item.status))
-    || sessions?.find(item => item.amountDue > 0)
-    || sessions?.filter(item => item.receipt?.endedAt)
-      .sort((a, b) => b.receipt.endedAt.localeCompare(a.receipt.endedAt))[0];
-
-  const watchedSession = useRef(null);
-  useEffect(() => {
-    if (!focused || !sessions || !token) return;
-    const previous = watchedSession.current?.token === token ? watchedSession.current.id : null;
-    const active = sessions.find(item => ['active', 'charging'].includes(item.status));
-    const ended = sessions.find(item => item.id === previous &&
-      !['active', 'charging'].includes(item.status) && item.receipt);
-    watchedSession.current = { token, id: active?.id };
-    if (ended) navigation.navigate('SessionMonitor', { sessionId: ended.id });
-  }, [focused, sessions, token, navigation]);
+    || sessions?.find(item => item.amountDue > 0);
+  const directions = useStationNavigation(token);
+  const { position } = directions;
+  const [selectedId, setSelectedId] = useState(null);
 
   var [search, setSearch] = useState('');
   var [viewMode, setViewMode] = useState('map');
@@ -54,9 +45,26 @@ export default function HomeScreen(props) {
     [search, stations]
   );
 
-  const mappedStations = filteredStations.filter(station =>
-    Number.isFinite(station.latitude) && Math.abs(station.latitude) <= 90 &&
-    Number.isFinite(station.longitude) && Math.abs(station.longitude) <= 180);
+  const mappedStations = filteredStations.filter(hasCoordinates);
+  const ranked = position ? mappedStations.map(station => ({ station, km: distanceKm(position, station) }))
+    .sort((a, b) => a.km - b.km) : [];
+  const nearest = ranked.find(item => item.station.status === 'active') ?? ranked[0];
+  const selected = mappedStations.find(station => station.id === selectedId) ?? nearest?.station;
+  const { data: selectedChargers } = useApiData(focused && selected
+    ? '/chargers?stationId=' + encodeURIComponent(selected.id) : null);
+  const readyChargers = selectedChargers?.filter(charger =>
+    charger.status === 'available' && !charger.offline && !charger.monitoringOnly);
+  const route = directions.routeStationId === selected?.id ? directions.route : null;
+  const distance = selected && position ? distanceKm(position, selected) : null;
+  const listStations = position
+    ? [...ranked.map(item => ({ ...item.station, distance: item.km })), ...filteredStations.filter(station => !hasCoordinates(station))]
+    : filteredStations;
+
+  function selectStation(id) {
+    setSelectedId(id);
+    directions.clearRoute();
+  }
+
   function toggleViewMode() {
     setViewMode(function (m) {
       return m === 'map' ? 'list' : 'map';
@@ -86,7 +94,7 @@ export default function HomeScreen(props) {
       {currentSession && <TouchableOpacity accessibilityRole="button" style={{ padding: 12, backgroundColor: '#e0f0ff' }}
         onPress={() => navigation.navigate('SessionMonitor', { sessionId: currentSession.id })}>
         <Text>{currentSession.amountDue > 0 ? 'Có khoản từ phiên cũ · Xem chi tiết'
-          : currentSession.receipt ? 'Xem hóa đơn phiên gần nhất' : 'Đang có phiên sạc · Xem số đo'}</Text>
+          : 'Đang có phiên sạc · Xem số đo'}</Text>
       </TouchableOpacity>}
       <View style={styles.header}>
         <View style={styles.userInfo}>
@@ -131,16 +139,40 @@ export default function HomeScreen(props) {
       {viewMode === 'map' ? (
         <View style={styles.mapFrame}>
           <View style={styles.mapCaption}>
-            <Ionicons name="location-outline" size={16} color={COLORS.primary} />
-            <Text style={styles.stationAddress}>{mappedStations.length} trạm có vị trí{filteredStations.length > mappedStations.length
-              ? ` · ${filteredStations.length - mappedStations.length} trạm chỉ có trong danh sách` : ''}</Text>
+            <Text style={{ flex: 1, color: COLORS.textSecondary }}>{mappedStations.length} trạm có vị trí</Text>
+            <TouchableOpacity accessibilityRole="button" disabled={directions.locating} onPress={directions.locate} style={styles.mapAction}>
+              <Ionicons name="locate-outline" size={16} color={COLORS.primary} />
+              <Text style={styles.mapActionText}>{directions.locating ? 'Đang định vị…' : 'Vị trí của tôi'}</Text>
+            </TouchableOpacity>
           </View>
-          {mappedStations.length ? <StationMap stations={mappedStations} onStationPress={goToStation} />
-            : <View style={styles.emptyContainer}><Text style={styles.emptyText}>Chưa có trạm phù hợp có tọa độ.</Text></View>}
+          {directions.locationError ? <Text accessibilityRole="alert" style={styles.mapHint}>{directions.locationError}</Text> : null}
+          <StationMap stations={mappedStations} position={position} selectedId={selected?.id}
+            route={route?.coordinates} onStationPress={selectStation} />
+          {selected && <View style={styles.routePanel}>
+            <Text style={styles.stationAddress}>{nearest?.station.id === selected.id
+              ? (selected.status === 'active' ? 'Trạm hoạt động gần nhất · đường chim bay' : 'Gần nhất theo đường chim bay') : 'Trạm đang chọn'}</Text>
+            <Text style={styles.mapStationName}>{selected.name || selected.id}</Text>
+            {readyChargers && <Text>{readyChargers.length
+              ? `${readyChargers.length} trụ sẵn sàng · ${readyChargers[0].code || readyChargers[0].id}`
+              : 'Chưa có trụ báo sẵn sàng'}</Text>}
+            {route ? <Text>{formatKm(route.distanceM / 1000)} đường lái xe · khoảng {Math.max(1, Math.round(route.durationSec / 60))} phút</Text>
+              : distance != null ? <Text>{formatKm(distance)} đường chim bay</Text> : null}
+            {directions.routeStationId === selected.id && directions.routeError
+              ? <Text accessibilityRole="alert">{directions.routeError}</Text> : null}
+            <View style={styles.mapActions}>
+              {position && <TouchableOpacity accessibilityRole="button" style={styles.mapAction}
+                disabled={directions.routing} onPress={() => directions.showRoute(selected)}>
+                <Text style={styles.mapActionText}>{directions.routing ? 'Đang tìm đường…' : 'Xem đường lái xe'}</Text>
+              </TouchableOpacity>}
+              <TouchableOpacity accessibilityRole="button" style={styles.mapAction} onPress={() => goToStation(selected.id)}>
+                <Text style={styles.mapActionText}>Chi tiết trạm</Text>
+              </TouchableOpacity>
+            </View>
+          </View>}
         </View>
       ) : (
         <FlatList
-          data={filteredStations}
+          data={listStations}
           keyExtractor={function (item) {
             return item.id;
           }}
@@ -175,7 +207,7 @@ function StationListItem(props) {
       </View>
       <View style={styles.stationInfo}>
         <Text style={styles.stationName} numberOfLines={1}>{station.name}</Text>
-        <Text style={styles.stationAddress} numberOfLines={1}>{station.address}</Text>
+        <Text style={styles.stationAddress} numberOfLines={1}>{station.address}{station.distance != null ? ` · ${formatKm(station.distance)}` : ''}</Text>
 
         <View style={styles.stationMetaRow}>
           <View style={[styles.statusBadge, { backgroundColor: statusInfo.bg }]}>
@@ -198,6 +230,13 @@ var styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
 
   mapFrame: { flex: 1, minHeight: 340, margin: 12, marginTop: 0, borderRadius: 18, overflow: 'hidden', backgroundColor: COLORS.surface },
+  mapHint: { paddingHorizontal: 12, paddingBottom: 8, color: COLORS.textSecondary },
+  routePanel: { padding: 12, gap: 4, backgroundColor: COLORS.surface },
+  mapStationName: { fontSize: 16, fontWeight: '700', color: COLORS.primaryDark },
+  mapActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  mapAction: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 7,
+    backgroundColor: '#e8f5ee', borderRadius: 8 },
+  mapActionText: { color: COLORS.primaryDark, fontWeight: '600' },
   mapCaption: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
   // Header
   header: {

@@ -10,7 +10,7 @@ import Card from '../components/Card';
 import { COLORS } from '../theme';
 
 const states = { reserved: 'Đang giữ phiên', available: 'Sẵn sàng', charging: 'Đang sạc', maintenance: 'Bảo trì',
-  offline: 'Mất kết nối', faulted: 'Có lỗi', unknown: 'Chưa có dữ liệu' };
+  offline: 'Chưa thấy tín hiệu mới', pending_setup: 'Chờ kích hoạt', faulted: 'Có lỗi', unknown: 'Chưa có dữ liệu' };
 const sessionStates = { active: 'Đã xác thực thẻ', charging: 'Đang sạc', completed: 'Hoàn tất',
   stopped: 'Đã dừng', faulted: 'Dừng do lỗi', interrupted: 'Gián đoạn' };
 const format = (value, unit, digits = 2) => Number.isFinite(value)
@@ -94,7 +94,7 @@ export default function StationDetailScreen(props) {
           {!chargers.data && !chargers.error ? <Text style={styles.muted}>Đang tải trụ sạc…</Text> : null}
           {chargers.data?.length === 0 ? <Text style={styles.muted}>Chưa có trụ đăng ký.</Text> : null}
           {items.map(charger => {
-            const state = charger.offline ? 'offline' : charger.status;
+            const state = charger.status === 'pending_setup' ? 'pending_setup' : charger.offline ? 'offline' : charger.status;
             const hasReading = charger.source === 'device' && !charger.offline;
             return <View key={charger.id} style={styles.item}>
               <View style={styles.itemHeader}>

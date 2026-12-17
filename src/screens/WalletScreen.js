@@ -146,7 +146,10 @@ export default function WalletScreen() {
           ) : null}
         </Card>
       ) : user?.topUpEnabled === false ? (
-        <Text>Nạp ví hiện chưa khả dụng.</Text>
+        <Card style={styles.topUpPanel}>
+          <Text style={styles.sectionTitle}>Nạp ví</Text>
+          <Text>Kênh nạp tiền đang tạm ngưng. Bạn vẫn có thể sạc bằng số dư hiện có.</Text>
+        </Card>
       ) : null}
 
       {paymentConfirmed ? <Card style={{ marginTop: 16 }}>

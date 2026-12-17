@@ -11,7 +11,7 @@ import { COLORS } from '../theme';
 
 const statusLabels = {
   pending: 'Chờ Admin duyệt', approved: 'Đã duyệt · Chờ kích hoạt',
-  rejected: 'Đã từ chối', paired: 'ESP32 đã nhận cấu hình',
+  rejected: 'Đã từ chối', activated: 'Đã kích hoạt ESP32', paired: 'ESP32 đã nhận cấu hình',
 };
 
 export default function ChargerInstallationScreen({ navigation }) {
@@ -19,6 +19,7 @@ export default function ChargerInstallationScreen({ navigation }) {
   const focused = useIsFocused();
   const [stationId, selectStation] = useState('');
   const [code, setCode] = useState('');
+  const [deviceCode, setDeviceCode] = useState('');
   const [search, setSearch] = useState('');
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(null);
@@ -40,6 +41,7 @@ export default function ChargerInstallationScreen({ navigation }) {
       } else {
         await api.post('/me/charger-requests', body);
         setCode('');
+        setDeviceCode('');
         setRevision(value => value + 1);
       }
     } catch (failure) {
@@ -82,16 +84,19 @@ export default function ChargerInstallationScreen({ navigation }) {
         {!matching.length && <Text>Chưa tìm thấy trạm. Hãy kiểm tra tên hoặc địa chỉ với đơn vị vận hành.</Text>}
       </>}
       <AppInput label="Mã in trên tem trụ" value={code} onChangeText={text => setCode(text.slice(0, 40))} placeholder="Ví dụ TRU-02" />
-      <AppButton title="Gửi yêu cầu" disabled={!stationId || !code.trim() || Boolean(busy)} loading={busy === 'submit'}
-        onPress={() => act(null, { stationId, code: code.trim() })} />
+      <AppInput label="Mã liên kết trên màn hình ESP32" value={deviceCode}
+        onChangeText={text => setDeviceCode(text.toUpperCase().slice(0, 14))} placeholder="Ví dụ A1B2-C3D4-E5F6" />
+      <Text>Lưu Wi-Fi trên trụ trước để màn hình hiện mã liên kết.</Text>
+      <AppButton title="Gửi yêu cầu" disabled={!stationId || !code.trim() || !/^[A-F0-9]{12}$/.test(deviceCode.trim().replace(/-/g, '')) || Boolean(busy)}
+        loading={busy === 'submit'} onPress={() => act(null, { stationId, code: code.trim(), deviceCode: deviceCode.trim() })} />
     </Card>
     {error || listError ? <Text accessibilityRole="alert" style={{ color: COLORS.danger }}>{error || listError}</Text> : null}
     <Text style={{ fontSize: 18, fontWeight: '700' }}>Yêu cầu của tôi</Text>
     {data?.length === 0 && <Text>Chưa có yêu cầu.</Text>}
     {data?.map(item => <Card key={item.id} style={{ gap: 8 }}>
       <Text style={{ fontWeight: '700' }}>{item.code} · {stations.find(entry => entry.id === item.stationId)?.name || 'Trạm đã chọn'}</Text>
-      <Text>{statusLabels[item.status]}</Text>
-      {item.status === 'approved' && (setup?.id === item.id ? <View style={{ gap: 8 }}>
+      <Text>{item.remoteActivation && item.status === 'approved' ? 'Đã duyệt · Đang chờ trụ nhận cấu hình' : statusLabels[item.status]}</Text>
+      {item.status === 'approved' && !item.remoteActivation && (setup?.id === item.id ? <View style={{ gap: 8 }}>
         <Text>Vào cài đặt Wi-Fi của điện thoại và chọn mạng EV‑Setup ghi trên màn hình trụ. Quay lại đây, mở trang ESP32 và chọn Wi‑Fi tại nơi lắp.</Text>
         <AppButton title="Mở trang ESP32" onPress={openSetup} />
         {pairing ? <>

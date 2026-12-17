@@ -50,6 +50,9 @@ export default function ChargerInstallationScreen({ navigation }) {
     }
   }
 
+  const encodedPairing = setup?.setupUrl?.split('#pair=')[1];
+  const pairing = encodedPairing ? decodeURIComponent(encodedPairing) : '';
+
   async function openSetup() {
     if (Date.parse(setup.expiresAt) <= Date.now()) {
       setSetup(null);
@@ -91,6 +94,10 @@ export default function ChargerInstallationScreen({ navigation }) {
       {item.status === 'approved' && (setup?.id === item.id ? <View style={{ gap: 8 }}>
         <Text>Vào cài đặt Wi-Fi của điện thoại và chọn mạng EV‑Setup ghi trên màn hình trụ. Quay lại đây, mở trang ESP32 và chọn Wi‑Fi tại nơi lắp.</Text>
         <AppButton title="Mở trang ESP32" onPress={openSetup} />
+        {pairing ? <>
+          <Text>Nếu trang ESP32 chưa nhận mã, sao chép mã kích hoạt bên dưới rồi dán vào mục Nhập mã kích hoạt trên trụ.</Text>
+          <Text selectable accessibilityLabel="Mã kích hoạt trụ">{pairing}</Text>
+        </> : null}
       </View> : <AppButton title="Kích hoạt ESP32" disabled={Boolean(busy)} loading={busy === item.id} onPress={() => act(item.id)} />)}
     </Card>)}
   </ScrollView>;

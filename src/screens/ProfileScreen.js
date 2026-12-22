@@ -43,7 +43,6 @@ export default function ProfileScreen({ navigation }) {
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       <View style={tabContent}>
       <Text style={styles.title}>Hồ sơ cá nhân</Text>
-      <AppButton title="Đăng ký lắp trụ" variant="outline" onPress={() => navigation.navigate('ChargerInstallation')} />
 
       {/* Thẻ thông tin User làm to rõ */}
       <Card style={styles.profileCard}>

@@ -1,7 +1,8 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppButton from '../components/AppButton';
 import { useApp } from '../context/AppContext';
 import { describeUpdate, useApiData } from '../services/useApiData';
@@ -33,6 +34,7 @@ export default function SessionMonitorScreen({ route, navigation }) {
   const { sessionId, chargerLabel } = route.params;
   const { token, onUnauthorized } = useApp();
   const focused = useIsFocused();
+  const { top } = useSafeAreaInsets();
   const path = focused && token ? `/me/sessions/${encodeURIComponent(sessionId)}` : null;
   const { data, error } = useApiData(path, token, 0, onUnauthorized, 3000);
   const receipt = data?.receipt;
@@ -57,7 +59,7 @@ export default function SessionMonitorScreen({ route, navigation }) {
     : stale ? 'Chưa nhận được cập nhật từ trụ' : waiting ? 'Đã xác thực thẻ' : live ? 'Đang nhận số đo từ trụ' : 'Đang theo dõi phiên';
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.scroll}>
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.scroll, Platform.OS !== 'web' && { paddingTop: top + 16 }]}>
       <View style={styles.content}>
         <AppButton title="Quay lại" variant="outline" onPress={() => navigation.goBack()} />
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}

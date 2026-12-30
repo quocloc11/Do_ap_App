@@ -1,12 +1,13 @@
 // src/screens/HomeScreen.js (Smart Color Marker & Modern Map UI)
 import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput } from 'react-native';
+import { Platform, View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput } from 'react-native';
 import { profileName } from '../services/profileName';
 import StationMap from '../components/StationMap';
 import { distanceKm, formatKm, hasCoordinates, useStationNavigation } from '../services/stationNavigation';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { useIsFocused } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApiData } from '../services/useApiData';
 import { COLORS, RADIUS, SHADOW, tabContent } from '../theme';
 
@@ -21,6 +22,7 @@ export default function HomeScreen(props) {
 
   const { user, stations, stationsError, token, onUnauthorized } = useApp();
   const focused = useIsFocused();
+  const { top } = useSafeAreaInsets();
   const { data: sessions } = useApiData(focused && token ? '/me/sessions' : null, token, 0, onUnauthorized);
   const currentSession = sessions?.find(item => ['active', 'charging'].includes(item.status))
     || sessions?.find(item => item.amountDue > 0);
@@ -88,7 +90,7 @@ export default function HomeScreen(props) {
   var walletBalance = user ? (user.wallet_balance || user.walletBalance || 0) : 0;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, Platform.OS !== 'web' && { paddingTop: top }]}>
       {/* Header Dashboard Cao Cấp */}
       {stationsError ? <Text accessibilityRole="alert">{stationsError}</Text> : null}
       {currentSession && <TouchableOpacity accessibilityRole="button" style={{ padding: 12, backgroundColor: '#e0f0ff' }}

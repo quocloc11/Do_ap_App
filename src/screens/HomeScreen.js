@@ -89,15 +89,19 @@ export default function HomeScreen(props) {
   const userName = name || user?.email || 'Thành viên';
   var walletBalance = user ? (user.wallet_balance || user.walletBalance || 0) : 0;
 
+  const sessionBanner = currentSession ? (
+    <TouchableOpacity accessibilityRole="button" style={Platform.OS === 'web' ? styles.sessionBanner : [styles.sessionBanner, styles.nativeSessionBanner]}
+        onPress={() => navigation.navigate('SessionMonitor', { sessionId: currentSession.id })}>
+        <Text>{currentSession.amountDue > 0 ? 'Có khoản từ phiên cũ · Xem chi tiết'
+          : 'Đang có phiên sạc · Xem số đo'}</Text>
+      </TouchableOpacity>
+  ) : null;
+
   return (
     <View style={[styles.container, Platform.OS !== 'web' && { paddingTop: top }]}>
       {/* Header Dashboard Cao Cấp */}
       {stationsError ? <Text accessibilityRole="alert">{stationsError}</Text> : null}
-      {currentSession && <TouchableOpacity accessibilityRole="button" style={{ padding: 12, backgroundColor: '#e0f0ff' }}
-        onPress={() => navigation.navigate('SessionMonitor', { sessionId: currentSession.id })}>
-        <Text>{currentSession.amountDue > 0 ? 'Có khoản từ phiên cũ · Xem chi tiết'
-          : 'Đang có phiên sạc · Xem số đo'}</Text>
-      </TouchableOpacity>}
+      {Platform.OS === 'web' && sessionBanner}
       <View style={styles.header}>
         <View style={styles.userInfo}>
           <Text style={styles.greeting}>Xin chào, 👋</Text>
@@ -113,6 +117,8 @@ export default function HomeScreen(props) {
           <Text style={styles.walletText}>{walletBalance.toLocaleString('vi-VN')}đ</Text>
         </TouchableOpacity>
       </View>
+
+      {Platform.OS !== 'web' && sessionBanner}
 
       {/* Thanh tìm kiếm & Nút chuyển đổi View Mode */}
       <View style={styles.searchRow}>
@@ -230,6 +236,8 @@ function StationListItem(props) {
 
 var styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
+  sessionBanner: { padding: 12, backgroundColor: '#e0f0ff' },
+  nativeSessionBanner: { marginHorizontal: 16, marginVertical: 8, minHeight: 44, justifyContent: 'center', borderRadius: 12 },
 
   mapFrame: { flex: 1, minHeight: 340, margin: 12, marginTop: 0, borderRadius: 18, overflow: 'hidden', backgroundColor: COLORS.surface },
   mapHint: { paddingHorizontal: 12, paddingBottom: 8, color: COLORS.textSecondary },

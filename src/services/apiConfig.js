@@ -21,4 +21,4 @@ function configuredApiUrl(value) {
 
 export const API_URL = configuredApiUrl(process.env.EXPO_PUBLIC_API_URL)
   ?? configuredApiUrl(process.env.EXPO_PUBLIC_API_BASE_URL)
-  ?? (isWeb ? '/api' : 'http://ev-charge.local:5000/api');
+  ?? (isWeb ? '/api' : 'https://backend-doan.vercel.app/api');
